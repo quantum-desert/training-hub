@@ -56,9 +56,9 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
     );
   }
   return (
-    <li className={`item ${done ? "done" : ""}`}>
+    <li className={`item ${done ? "done" : ""} ${onToggle ? "tappable" : ""}`} onClick={onToggle || undefined}>
       {onToggle ? (
-        <button className={`cb ${done ? "on" : ""}`} onClick={onToggle} aria-pressed={done} aria-label={`Mark ${name} done`}>{done ? "✓" : ""}</button>
+        <button className={`cb ${done ? "on" : ""}`} aria-pressed={done} aria-label={`Mark ${name} done`}>{done ? "✓" : ""}</button>
       ) : <span className={`zdot big z-${it.repeat ? "hard" : it.zone || "z2"}`} />}
       <div className="item-body">
         <div className="item-name">{name} <Flags flags={ex?.flags} /></div>

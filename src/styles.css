@@ -242,3 +242,43 @@ textarea { resize: vertical; }
 .ex-body { padding: 0 12px 12px 58px; font-size: 12px; color: var(--ink-2); }
 .ex-body p { margin: 0 0 6px; }
 .library.compact .filters .chips:nth-child(4) { display: none; }
+
+/* ───────────────────────── Touch & phone layer ─────────────────────────
+   Phones are the primary device: 44px tap targets, thumb-reach bottom nav,
+   16px inputs (no iOS zoom on focus), safe-area padding. */
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+.btn, .chip, .nav a { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; }
+.btn.xs { min-height: 32px; }
+.chip { padding: 6px 14px; border-radius: 18px; font-size: 12px; }
+.card-head { min-height: 56px; touch-action: manipulation; }
+.cb { width: 26px; height: 26px; }
+.item.tappable { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.item.tappable:active .item-body { opacity: 0.6; }
+.overlay .sheet, .overlay .player { overscroll-behavior: contain; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.player .btn { min-width: 96px; min-height: 48px; font-size: 13px; }
+.filter-toggle { display: none; }
+@media (hover: none) { .btn:hover, .session-card:hover { border-color: var(--line-2); } .day-link:hover { text-decoration: none; } }
+
+@media (max-width: 899px) {
+  input, select, textarea, .search { font-size: 16px; }
+  .nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; justify-content: space-around; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-bottom: 0; border-top: 1px solid var(--line); }
+  .nav a, .nav .crumb { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  main { padding-top: env(safe-area-inset-top); padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .rest-dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .hero { padding-top: 20px; }
+  .filter-toggle { display: inline-flex; margin-bottom: 8px; }
+  .filters.closed { display: none; }
+  .timeline { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 8px 0; margin: 0 -16px 12px; padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 360px) {
+  main { padding-left: 12px; padding-right: 12px; }
+  .card-head, .card-body { padding-left: 12px; padding-right: 12px; }
+  .goals li { grid-template-columns: 1fr; gap: 0; }
+}
+@media (min-width: 900px) {
+  main { max-width: 860px; }
+  .cards { grid-template-columns: repeat(3, 1fr); }
+}
+@media (display-mode: standalone) { .nav { padding-top: 6px; } }
+.tl { min-height: 40px; justify-content: center; touch-action: manipulation; }

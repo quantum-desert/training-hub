@@ -32,6 +32,8 @@ export default function Library({ usedIn = {}, onPick, initialBlock = "all", com
   const [equip, setEquip] = useState("all");
   const [flag, setFlag] = useState("all");
   const [open, setOpen] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const active = [type, block, equip, flag].filter((v) => v !== "all").length;
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -48,7 +50,10 @@ export default function Library({ usedIn = {}, onPick, initialBlock = "all", com
   return (
     <div className={`library ${compact ? "compact" : ""}`}>
       <input className="search" placeholder={`Search ${EXERCISES.length} exercises…`} value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="filters">
+      <button className="btn sm filter-toggle" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
+        {showFilters ? "Hide filters" : `Filters${active ? ` · ${active} on` : ""}`}
+      </button>
+      <div className={`filters ${showFilters ? "" : "closed"}`}>
         <Chips label="Type" options={TYPES} value={type} onChange={setType} />
         <Chips label="Block" options={BLOCKS} value={block} onChange={setBlock} />
         <Chips label="Equipment" options={EQUIP} value={equip} onChange={setEquip} />
