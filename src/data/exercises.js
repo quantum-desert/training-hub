@@ -1142,6 +1142,16 @@ const EXERCISES = [
   "block": "cardio",
   "equipment": "erg",
   "note": "30 min on the erg with HR capped at 140. Record distance and average HR. Repeat every 4–6 weeks: more metres at the same HR = aerobic fitness improving."
+ },
+ {
+  "id": 136,
+  "name": "Weighted Vest Ruck",
+  "type": "both",
+  "block": "cardio",
+  "equipment": "weighted vest",
+  "note": "Brisk walk outdoors in a plate vest worn high and tight. Tall posture, short steps, no running under load. Pace ~15–17 min/mile, HR ~120–140. Counts as Zone 2 and loaded carry at once.",
+  "flags": ["knee-caution"],
+  "caution": "Downhills and stairs under load are the hard part for the knee. Shorten your stride, slow down on descents, use trekking poles if the route is hilly, and wear the knee sleeve."
  }
 ];
 export default EXERCISES;

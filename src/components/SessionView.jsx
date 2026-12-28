@@ -145,7 +145,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
                 <span className="card-title">
                   <span className="label">{sec.label}</span>
                   {KIND_BADGE[sec.kind] && <span className={`badge b-${sec.kind}`}>{KIND_BADGE[sec.kind]}</span>}
-                  {sec.rounds && <span className="badge">{sec.rounds} rounds</span>}
+                  {sec.rounds > 1 && <span className="badge">{sec.rounds} rounds</span>}
                 </span>
                 <span className="muted small">{sec.minutes} min · {sec.items.length}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</span>
                 <span className="chev">{open ? "▴" : "▾"}</span>

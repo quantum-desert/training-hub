@@ -100,6 +100,7 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, go,
       <section className="panel">
         <h2>More sessions</h2>
         <div className="cards">
+          <SessionCard s={byId.ruck} edited={!!stored.ruck} onOpen={() => go("/s/ruck")} />
           <SessionCard s={byId.benchmark} edited={!!stored.benchmark} onOpen={() => go("/s/benchmark")} />
           {(weekAB === "A" ? [byId["sat-b"]] : [byId["sat-a"]]).map((s) => (
             <SessionCard key={s.id} s={s} edited={!!stored[s.id]} onOpen={() => go(`/s/${s.id}`)} />

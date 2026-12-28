@@ -287,6 +287,49 @@ const SESSIONS = [
     ],
   },
 
+
+  // ─────────────────────────────────── RUCK ───────────────────────────────────
+  {
+    id: "ruck",
+    day: "Monthly or more",
+    slot: "Replaces Sunday · outdoors",
+    title: "Weighted Vest Ruck",
+    focus: "Long Zone 2 · Loaded carry · Trunk",
+    equipment: "Plate vest (40–60 lb) · Trail shoes · Knee sleeve · Water",
+    coachNote:
+      "Replaces the whole Sunday session once a month, so that week has no 4×4. It's still a big Zone 2 day: ~80 minutes, plus a loaded carry far longer than anything in the gym. Progression: first ruck at 40 lb for about 4 flat miles. Each ruck after, add either 5 lb or ~1 mile, never both, up to 60 lb. If the left knee or lower back complains the next day, repeat the last load and distance. For a shorter version on an optional off-day, do 45 min at a lighter load.",
+    sections: [
+      {
+        id: "prep", label: "Before You Go", minutes: 8, kind: "mcgill", rounds: 1,
+        callout: "McGill Big 3 first: a loaded vest compresses the spine for over an hour, so switch the stabilisers on before it goes on.",
+        items: [
+          { ex: 111, sets: "1", detail: "15 R / 25 L", note: "Wakes up the left quad before a long time on your feet." },
+          { ex: 102, detail: "8 reps / side" },
+          { ex: 103, detail: "6 reps / side" },
+          { ex: 104, detail: "30 sec / side" },
+        ],
+      },
+      {
+        id: "ruck", label: "Ruck", minutes: 90, kind: "cardio", cardio: { z2: 80, hard: 0 },
+        callout: "Vest high and snug so it doesn't bounce. Tall, ribs down, arms swinging. Drink every 20–30 min. Stop and fix any hot spot on your feet straight away.",
+        items: [
+          { ex: 136, detail: "5 min easy", seconds: 300, zone: "easy", note: "Settle the vest; adjust straps now, not a mile in." },
+          { ex: 136, detail: "80 min · 40–60 lb", seconds: 4800, zone: "z2", note: "Conversational. If HR passes ~140 on hills, slow down rather than push. Short steps and slower on every descent." },
+          { ex: 136, detail: "5 min easy", seconds: 300, zone: "easy" },
+        ],
+      },
+      {
+        id: "cooldown", label: "After", minutes: 6, kind: "cooldown",
+        items: [
+          { ex: 91, detail: "10 reps", note: "Vest off first. Reverses the spinal compression from carrying the load." },
+          { ex: 28, detail: "45 sec / side", note: "Gentle on the left." },
+          { ex: 29, detail: "45 sec / side" },
+          { ex: 58, detail: "60 sec" },
+        ],
+      },
+    ],
+  },
+
   // ───────────────────────────────── BENCHMARK ─────────────────────────────────
   {
     id: "benchmark",

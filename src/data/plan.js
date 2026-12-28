@@ -1,7 +1,7 @@
 // Weekly structure and the rules behind it.
 
 export const WEEK = [
-  { day: "Mon", type: "optional", label: "Optional Zone 2", note: "30–45 min brisk walk or easy bike" },
+  { day: "Mon", type: "optional", label: "Optional Zone 2", note: "30–45 min brisk walk, easy bike, or a short ruck" },
   { day: "Tue", type: "rest", label: "Rest" },
   { day: "Wed", type: "optional", label: "Optional Zone 2", note: "30–45 min brisk walk or easy bike" },
   { day: "Thu", type: "session", session: "thu-upper", slot: "Evening · 60–75 min" },
@@ -21,6 +21,7 @@ export const PRINCIPLES = [
   { title: "One heavy anchor per session", text: "Incline press Thursday; front squat or trap bar on alternating Saturdays. RPE 7–8, log the weight, add load only when every set looks like the first." },
   { title: "Knee rules", text: "No heavy deep knee bend or loaded lunges on the left. Squat to parallel, sleeve on. Extra left-side TKE and Spanish squat work. Stop at sharp pain or anything over 3/10." },
   { title: "Spine rules", text: "McGill Big 3 every session, before the cardio. Prefer anti-movement trunk work (carries, side bridge, Pallof) over loaded bending and twisting." },
+  { title: "Rucking", text: "Once a month or more, an outdoor ruck in a 40–60 lb vest replaces Sunday. Build up over several rucks: add 5 lb or about a mile each time, not both. Shorter rucks can also fill an optional off-day." },
   { title: "When short on time", text: "Cut circuits and accessory sets first. Keep the anchor lift, McGill and the cardio." },
   { title: "Track", text: "Resting HR and HRV each morning. 30-min row benchmark every 4–6 weeks. Anchor-lift weights after each session." },
 ];
