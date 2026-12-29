@@ -37,7 +37,7 @@ export default function LogView({ log, byId, onRemove }) {
                     onClick={() => { if (confirm(`Remove "${s.session}" on ${date(day)} from the log?`)) onRemove(events.map((e) => e.id)); }}>Remove</button>
                 </div>
                 {starts.map((e) => <div key={e.id} className="log-start">Started · {time(e.at)}</div>)}
-                {done && <div className="log-done">✓ Workout complete · {time(done.at)}</div>}
+                {done && <div className="log-done">✓ Workout complete{done.done < done.total ? ` · ${done.done} of ${done.total} exercises` : ""} · {time(done.at)}</div>}
                 <ul className="log-items">
                   {exercises.map((e) => (
                     <li key={e.id}>
