@@ -98,6 +98,18 @@ export default function App({ initialRoute }) {
     const s = viewing;
     const isActive = s.id === active?.id;
     const ck = checks[s.id] || {};
+    const toggle = (sec, index) => {
+      // Checking something off starts the workout if it isn't in progress.
+      let from = { log, checks: ck };
+      if (!isActive && !ck[sec ? `${sec.id}:${index}` : WORKOUT]) {
+        if (!okToSwitch(s)) return;
+        from = startWorkout({ ...from, session: s });
+        setActive(s.id);
+      }
+      const n = toggleCheck({ ...from, session: s, sec, index });
+      persistLog(n.log);
+      persistChecks({ ...checks, [s.id]: n.checks });
+    };
     body = (
       <SessionView
         key={s.id}
@@ -121,18 +133,9 @@ export default function App({ initialRoute }) {
         }}
         onClose={() => setActive(null)}
         setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
-        onToggle={(sec, index) => {
-          // Checking something off starts the workout if it isn't in progress.
-          let from = { log, checks: ck };
-          if (!isActive && !ck[sec ? `${sec.id}:${index}` : WORKOUT]) {
-            if (!okToSwitch(s)) return;
-            from = startWorkout({ ...from, session: s });
-            setActive(s.id);
-          }
-          const n = toggleCheck({ ...from, session: s, sec, index });
-          persistLog(n.log);
-          persistChecks({ ...checks, [s.id]: n.checks });
-        }}
+        completion={log.find((e) => e.id === ck[WORKOUT])}
+        onToggle={toggle}
+        onFinish={() => { toggle(); setActive(null); go("/log"); }}
         usedIn={usedIn}
       />
     );

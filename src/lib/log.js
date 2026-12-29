@@ -1,5 +1,7 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+// "workout" events also hold `done` and `total` exercise counts, and `manual` when
+// the workout was marked complete by hand rather than by ticking everything.
 // A session's checks map "sectionId:index" to the id of the event that check
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
@@ -38,8 +40,8 @@ export function startWorkout({ log, checks, session }) {
 // Untick everything without forgetting that the workout was started.
 export const clearChecks = (checks) => (checks[STARTED] ? { [STARTED]: checks[STARTED] } : {});
 
-// Pass `sec` and `index` to toggle an exercise. Leave them out to toggle completion
-// directly, for sessions with nothing to check off (all cardio).
+// Pass `sec` and `index` to toggle an exercise. Leave them out to mark the workout
+// complete with whatever is ticked so far, or to undo that.
 export function toggleCheck({ log, checks, session, sec, index }) {
   const key = sec ? `${sec.id}:${index}` : WORKOUT;
   const next = { ...checks };
@@ -55,7 +57,7 @@ export function toggleCheck({ log, checks, session, sec, index }) {
   };
 
   if (next[key]) remove(key);
-  else if (!sec) add(WORKOUT, { type: "workout" });
+  else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
   else {
     const it = sec.items[index];
     add(key, {
@@ -70,7 +72,10 @@ export function toggleCheck({ log, checks, session, sec, index }) {
 
   const { total, done } = progress(session, next);
   const complete = total > 0 && done === total;
-  if (complete && !next[WORKOUT]) add(WORKOUT, { type: "workout" });
+  const completion = next[WORKOUT] && log.find((e) => e.id === next[WORKOUT]);
+  // Marked complete by hand: it stays complete, with the count kept up to date
+  if (completion?.manual) log = log.map((e) => (e === completion ? { ...e, done, total } : e));
+  else if (complete && !next[WORKOUT]) add(WORKOUT, { type: "workout", done, total });
   else if (!complete && next[WORKOUT]) remove(WORKOUT);
   return { log, checks: next };
 }

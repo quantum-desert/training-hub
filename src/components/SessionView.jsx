@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
-import { WORKOUT, clearChecks, isCheckable, progress, remapChecks } from "../lib/log.js";
+import { clearChecks, isCheckable, progress, remapChecks } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import { IntervalPlayer, phasesFor } from "./Timers.jsx";
 
@@ -75,7 +75,7 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, onStart, onClose, usedIn }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, usedIn }) {
   const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => {
@@ -126,14 +126,19 @@ export default function SessionView({ session, onSave, onReset, customized, user
         <div className="toolbar workout-bar">
           {active ? (
             <>
+              {!completion && (
+                <button className="btn primary" onClick={() => { if (doneCount > 0 || total === 0 || confirm("No exercises are ticked. Mark the workout complete anyway?")) onFinish(); }}>Finish workout</button>
+              )}
               <button className="btn" onClick={onClose}>Close session</button>
               <span className="small in-progress"><span className="live" />In progress{startedAt ? ` · started ${new Date(startedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : ""}</span>
             </>
           ) : <button className="btn primary" onClick={onStart}>{resumable ? "Resume workout" : "Start workout"}</button>}
         </div>
         <div className="toolbar">
-          {total === 0 && session.sections.some((s) => s.items.length) && (
-            <button className="btn sm" aria-pressed={!!checks[WORKOUT]} onClick={() => onToggle()}>{checks[WORKOUT] ? "✓ Completed" : "Mark complete"}</button>
+          {completion && <span className="tag tag-complete">✓ Completed{completion.done < completion.total ? ` · ${completion.done} of ${completion.total}` : ""}</span>}
+          {completion?.manual && resumable && <button className="btn sm ghost" onClick={() => onToggle()}>Undo complete</button>}
+          {!completion && !active && total === 0 && session.sections.some((s) => s.items.length) && (
+            <button className="btn sm" onClick={() => onToggle()}>Mark complete</button>
           )}
           <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Done editing" : "Edit"}</button>
           <button className="btn sm ghost" onClick={onDuplicate}>Duplicate</button>

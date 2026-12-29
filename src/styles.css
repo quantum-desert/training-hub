@@ -317,3 +317,4 @@ a.btn { text-decoration: none; }
 .gen-guide h3 { font-size: 13px; font-weight: 500; margin: 18px 0 6px; }
 .gen-phrase { min-height: 40px; padding: 6px 12px; font-size: 12px; letter-spacing: 0; text-transform: none; text-align: left; }
 .gen-try { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 12px; }
+.tag-complete { color: var(--z2); background: var(--z2-bg); border-color: var(--z2-line); }
