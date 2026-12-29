@@ -1,5 +1,6 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+// "exercise" events also hold `ex`, `kind`, `sets` and `minutes` for the Trends page (see stats.js).
 // "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js).
 // "workout" events also hold `done` and `total` exercise counts, and `manual` when
 // the workout was marked complete by hand rather than by ticking everything.
@@ -68,14 +69,15 @@ export function toggleCheck({ log, checks, session, sec, index, dose }) {
   if (next[key]) remove(key);
   else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
   else if (index === DONE) {
-    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio" });
+    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio", ...(sec.kind === "cardio" && { minutes: sec.minutes }) });
   } else {
     const it = sec.items[index];
     add(key, {
       type: "exercise",
       name: it.name || EX_BY_ID[it.ex]?.name || "Custom exercise",
       dose: `${it.sets ? `${it.sets} × ` : ""}${it.detail || ""}`,
-      section: sec.label,
+      section: sec.label, ex: it.ex, kind: sec.kind,
+      ...(!it.sets && sec.rounds && { sets: sec.rounds }),
     });
   }
 

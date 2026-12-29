@@ -4,6 +4,7 @@ import SessionView from "./components/SessionView.jsx";
 import Library from "./components/Library.jsx";
 import GenerateView from "./components/GenerateView.jsx";
 import LogView from "./components/LogView.jsx";
+import TrendsView from "./components/TrendsView.jsx";
 import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
 import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, removeEvents, saunaSection, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
@@ -203,6 +204,8 @@ export default function App({ initialRoute }) {
         onAdd={(t) => saveGenerated(appendTo(t, draft.result, newId))}
       />
     );
+  } else if (route === "/trends") {
+    body = <TrendsView log={log} byId={byId} />;
   } else if (route === "/log") {
     body = (
       <LogView log={log} byId={byId} onSnapshot={(stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats))} onRemove={(ids) => {
@@ -231,7 +234,7 @@ export default function App({ initialRoute }) {
     );
   }
 
-  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route === "/generate" ? "gen" : route === "/session" || (viewing && viewing.id === active?.id) ? "s" : "week";
+  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route === "/trends" ? "trends" : route === "/generate" ? "gen" : route === "/session" || (viewing && viewing.id === active?.id) ? "s" : "week";
   return (
     <>
       <nav className="nav">
@@ -239,6 +242,7 @@ export default function App({ initialRoute }) {
         <a href="#/library" className={tab === "lib" ? "on" : ""}>Library</a>
         <a href="#/generate" className={tab === "gen" ? "on" : ""}>Generate</a>
         <a href="#/log" className={tab === "log" ? "on" : ""}>Log</a>
+        <a href="#/trends" className={tab === "trends" ? "on" : ""}>Trends</a>
         <a href="#/session" className={`${tab === "s" ? "on" : ""} ${active ? "" : "none"}`}>
           {active ? <><span className="live" />Session</> : "No session"}
         </a>
