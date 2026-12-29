@@ -41,7 +41,7 @@ Commit `docs/` after building. GitHub Pages can serve **`main` / `/docs`** (dire
 
 ## Edit password
 
-Viewing is public. When a password is set, anything that changes the plan or the log asks for it once, then stays unlocked until the page is closed.
+Viewing is public. When a password is set, exporting, or anything that changes the plan or the log, asks for it once, then stays unlocked until the page is closed.
 
 - **Set or change:** open `#/password`, choose a password, and put the code it makes in `src/data/lock.js`. Then build and deploy.
 - **Forgot it:** set `LOCK` back to `null` in `src/data/lock.js`, build and deploy. Only someone who can push to this repository can do that.

@@ -60,7 +60,7 @@ export default function App({ initialRoute }) {
   const setSauna = (s) => { setSaunaState(s); save("sauna", s); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
 
-  // Wrap everything that changes the plan or the log. Theme and the A/B week are view settings.
+  // Wrap everything that changes the plan or the log, and exports. Theme and the A/B week are view settings.
   const guard = (fn) => (...args) => (isUnlocked() ? fn(...args) : setWaiting(() => () => fn(...args)));
 
   const saveSession = (s) => persist({ ...stored, [s.id]: s });
@@ -241,7 +241,7 @@ export default function App({ initialRoute }) {
   } else {
     body = (
       <WeekView byId={byId} weekAB={weekAB} setWeekAB={setWeekAB} stored={stored} customs={customs}
-        light={light} setLight={setLight} go={go} onNew={guard(newBlank)} onExport={exportEdits} onImport={guard(importEdits)}
+        light={light} setLight={setLight} go={go} onNew={guard(newBlank)} onExport={guard(exportEdits)} onImport={guard(importEdits)}
         lock={hasLock() && (isUnlocked() ? "open" : "locked")} onLock={() => { lockAgain(); refresh((n) => n + 1); }} onUnlock={guard(() => refresh((n) => n + 1))} />
     );
   }
