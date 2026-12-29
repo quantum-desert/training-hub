@@ -1,9 +1,13 @@
+import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
 import { groupByDay } from "../lib/log.js";
 
 const time = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const date = (d) => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 
-export default function LogView({ log, byId, onRemove }) {
+export default function LogView({ log, byId, onRemove, onSnapshot }) {
+  // Recently logged cardio with no snapshot yet
+  const targets = log.filter((e) => e.type === "exercise" && e.section === "Cardio" && !e.stats).slice(-20).reverse()
+    .map((e) => ({ id: e.id, day: new Date(e.at).toDateString(), label: `${e.name} · ${e.session}, ${new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}` }));
   const days = groupByDay(log);
   const workouts = log.filter((e) => e.type === "workout").length;
   const checked = log.filter((e) => e.type === "exercise").length;
@@ -17,6 +21,7 @@ export default function LogView({ log, byId, onRemove }) {
             ? `${workouts} completed workout${workouts === 1 ? "" : "s"} · ${checked} exercise${checked === 1 ? "" : "s"} checked off. Saved in this browser.`
             : "Nothing logged yet. Start a workout or check off an exercise and it will appear here."}
         </p>
+        <ZeppImport targets={targets} onSave={onSnapshot} />
       </header>
       {days.map(({ day, groups }) => (
         <section key={day}>
@@ -40,9 +45,10 @@ export default function LogView({ log, byId, onRemove }) {
                 {done && <div className="log-done">✓ Workout complete{done.done < done.total ? ` · ${done.done} of ${done.total} exercises` : ""} · {time(done.at)}</div>}
                 <ul className="log-items">
                   {exercises.map((e) => (
-                    <li key={e.id}>
+                    <li key={e.id} className={e.stats ? "with-stats" : ""}>
                       <span>{e.name}<span className="muted small">{[e.section, e.dose].filter(Boolean).join(" · ")}</span></span>
                       <time className="muted small" dateTime={e.at}>{time(e.at)}</time>
+                      {e.stats && <ZeppStats stats={e.stats} />}
                     </li>
                   ))}
                 </ul>
