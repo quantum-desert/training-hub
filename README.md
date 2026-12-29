@@ -10,7 +10,8 @@ A static site for a 3-day training week (Thursday evening, Saturday and Sunday m
 - **Week** – the template, the Saturday A/B rotation (front squat / trap bar), weekly Zone 2 totals and the rules behind the plan.
 - **Sessions** – every session with check-offs, a rest timer, and a phase-by-phase interval timer for cardio and sauna blocks.
 - **Edit** – change sets, reps, rest and notes, swap or add exercises from the library, add or reorder sections, duplicate a session or start a blank one. Edits save in your browser; export them (with your log) as JSON to move devices or to fold them into the default plan.
-- **Log** – every exercise you check off and every completed workout, by day. Unchecking an exercise removes its entry; "Clear checks" resets a session for next time and keeps the log. Cardio and sauna blocks have no check-offs, so a workout counts as complete when everything else is checked; all-cardio sessions have a "Mark complete" button instead.
+- **Session tab** – tap Start workout (or check something off) and the workout stays one tap away until you close it. Starting again within 12 hours resumes it; later, it starts with clean checks.
+- **Log** – every workout started, every exercise you check off and every completed workout, by day. Unchecking an exercise removes its entry; "Clear checks" resets a session for next time and keeps the log. Cardio and sauna blocks have no check-offs, so a workout counts as complete when everything else is checked; all-cardio sessions have a "Mark complete" button instead.
 - **Light theme** – checkbox at the top of the Week page. Follows your device until you change it.
 - **Library** – 135 exercises, filterable by type, block, equipment and flags (McGill, knee-friendly, knee or spine caution).
 

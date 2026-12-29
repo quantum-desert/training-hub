@@ -3,7 +3,8 @@ import WeekView from "./components/WeekView.jsx";
 import SessionView from "./components/SessionView.jsx";
 import Library from "./components/Library.jsx";
 import LogView from "./components/LogView.jsx";
-import { mergeLogs, removeEvents, toggleCheck } from "./lib/log.js";
+import { RestTimer } from "./components/Timers.jsx";
+import { WORKOUT, canResume, clearChecks, mergeLogs, removeEvents, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
 import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
@@ -24,6 +25,7 @@ export default function App({ initialRoute }) {
   const [stored, setStored] = useState(() => load("sessions", {}));
   const [checks, setChecksAll] = useState(() => load("checks", {}));
   const [log, setLogState] = useState(() => load("log", []));
+  const [activeId, setActiveState] = useState(() => load("active", null)); // session of the workout in progress
   const [light, setLight] = useTheme();
   const [weekAB, setWeekABState] = useState(() => load("weekAB", "A"));
 
@@ -44,10 +46,11 @@ export default function App({ initialRoute }) {
   const persist = (next) => { setStored(next); save("sessions", next); };
   const persistChecks = (next) => { setChecksAll(next); save("checks", next); };
   const persistLog = (next) => { setLogState(next); save("log", next); };
+  const setActive = (id) => { setActiveState(id); save("active", id); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
 
   const saveSession = (s) => persist({ ...stored, [s.id]: s });
-  const resetSession = (id) => { const n = { ...stored }; delete n[id]; persist(n); persistChecks({ ...checks, [id]: {} }); };
+  const resetSession = (id) => { const n = { ...stored }; delete n[id]; persist(n); persistChecks({ ...checks, [id]: clearChecks(checks[id] || {}) }); };
   const duplicate = (s) => {
     const copy = { ...clone(s), id: newId(), title: `${s.title} (copy)`, day: "Custom", slot: "Your session", week: undefined };
     persist({ ...stored, [copy.id]: copy });
@@ -83,10 +86,14 @@ export default function App({ initialRoute }) {
     }
   };
 
+  const active = byId[activeId];
+  const okToSwitch = (s) => !active || active.id === s.id || confirm(`Close "${active.title}" and start "${s.title}"?`);
+
   let body;
-  const m = route.match(/^\/s\/(.+)$/);
-  if (m && byId[m[1]]) {
-    const s = byId[m[1]];
+  const viewing = route === "/session" ? active : byId[route.match(/^\/s\/(.+)$/)?.[1]];
+  if (viewing) {
+    const s = viewing;
+    const isActive = s.id === active?.id;
     const ck = checks[s.id] || {};
     body = (
       <SessionView
@@ -97,21 +104,50 @@ export default function App({ initialRoute }) {
         onSave={saveSession}
         onReset={() => resetSession(s.id)}
         onDuplicate={() => duplicate(s)}
-        onDelete={() => { resetSession(s.id); go("/"); }}
+        onDelete={() => { resetSession(s.id); if (isActive) setActive(null); go("/"); }}
         checks={ck}
+        startedAt={isActive ? startEvent(log, ck)?.at : undefined}
+        active={isActive}
+        resumable={canResume(log, ck)}
+        onStart={() => {
+          if (!okToSwitch(s)) return;
+          const n = startWorkout({ log, checks: ck, session: s });
+          persistLog(n.log);
+          persistChecks({ ...checks, [s.id]: n.checks });
+          setActive(s.id);
+        }}
+        onClose={() => setActive(null)}
         setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
         onToggle={(sec, index) => {
-          const n = toggleCheck({ log, checks: ck, session: s, sec, index });
+          // Checking something off starts the workout if it isn't in progress.
+          let from = { log, checks: ck };
+          if (!isActive && !ck[sec ? `${sec.id}:${index}` : WORKOUT]) {
+            if (!okToSwitch(s)) return;
+            from = startWorkout({ ...from, session: s });
+            setActive(s.id);
+          }
+          const n = toggleCheck({ ...from, session: s, sec, index });
           persistLog(n.log);
           persistChecks({ ...checks, [s.id]: n.checks });
         }}
         usedIn={usedIn}
       />
     );
+  } else if (route === "/session") {
+    body = (
+      <header className="hero">
+        <div className="eyebrow">Session</div>
+        <h1>No session open</h1>
+        <p className="muted small">Pick a workout from the week and tap Start workout. It stays here until you close it.</p>
+        <div className="toolbar"><a className="btn primary" href="#/">Go to the week</a></div>
+      </header>
+    );
   } else if (route === "/log") {
     body = (
       <LogView log={log} byId={byId} onRemove={(ids) => {
         const n = removeEvents(log, checks, ids);
+        // Removing the open workout's start discards that workout.
+        if (active && ids.includes(startEvent(log, checks[active.id] || {})?.id)) setActive(null);
         persistLog(n.log);
         persistChecks(n.checks);
       }} />
@@ -134,16 +170,19 @@ export default function App({ initialRoute }) {
     );
   }
 
-  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route.startsWith("/s/") ? "s" : "week";
+  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route === "/session" || (viewing && viewing.id === active?.id) ? "s" : "week";
   return (
     <>
       <nav className="nav">
         <a href="#/" className={tab === "week" ? "on" : ""}>Week</a>
         <a href="#/library" className={tab === "lib" ? "on" : ""}>Library</a>
         <a href="#/log" className={tab === "log" ? "on" : ""}>Log</a>
-        {tab === "s" && <span className="crumb">Session</span>}
+        <a href="#/session" className={`${tab === "s" ? "on" : ""} ${active ? "" : "none"}`}>
+          {active ? <><span className="live" />Session</> : "No session"}
+        </a>
       </nav>
       <main>{body}</main>
+      {(active || viewing) && <RestTimer />}
     </>
   );
 }

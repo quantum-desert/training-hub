@@ -1,11 +1,18 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
-//   { id, type: "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+//   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
 // A session's checks map "sectionId:index" to the id of the event that check
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
+const STARTED = "started"; // ...and its start event
+const RESUME_MS = 12 * 60 * 60 * 1000; // starting again within this continues the same workout
+
+const makeEvent = (session, extra) => ({
+  id: newId("log"), at: new Date().toISOString(), sessionId: session.id,
+  session: session.title, day: session.day, week: session.week, ...extra,
+});
 
 export const isCheckable = (sec) => sec.kind !== "cardio" && sec.kind !== "sauna";
 
@@ -14,16 +21,30 @@ export function progress(session, checks) {
   return { total: keys.length, done: keys.filter((k) => checks[k]).length };
 }
 
+export const startEvent = (log, checks) => log.find((e) => e.id === checks[STARTED]);
+
+export function canResume(log, checks) {
+  const ev = startEvent(log, checks);
+  return !!ev && Date.now() - Date.parse(ev.at) < RESUME_MS;
+}
+
+// Start a workout: log it and begin with clean checks, or carry on with a recent one.
+export function startWorkout({ log, checks, session }) {
+  if (canResume(log, checks)) return { log, checks };
+  const ev = makeEvent(session, { type: "start" });
+  return { log: [...log, ev], checks: { [STARTED]: ev.id } };
+}
+
+// Untick everything without forgetting that the workout was started.
+export const clearChecks = (checks) => (checks[STARTED] ? { [STARTED]: checks[STARTED] } : {});
+
 // Pass `sec` and `index` to toggle an exercise. Leave them out to toggle completion
 // directly, for sessions with nothing to check off (all cardio).
 export function toggleCheck({ log, checks, session, sec, index }) {
   const key = sec ? `${sec.id}:${index}` : WORKOUT;
   const next = { ...checks };
   const add = (k, extra) => {
-    const ev = {
-      id: newId("log"), at: new Date().toISOString(), sessionId: session.id,
-      session: session.title, day: session.day, week: session.week, ...extra,
-    };
+    const ev = makeEvent(session, extra);
     next[k] = ev.id;
     log = [...log, ev];
   };

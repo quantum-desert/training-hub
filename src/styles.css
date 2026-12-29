@@ -59,7 +59,8 @@ h2 { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spac
 .nav { position: sticky; top: 0; z-index: 20; display: flex; gap: 4px; align-items: center; padding: 10px 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .nav a { text-decoration: none; color: var(--ink-2); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 12px; border-radius: 4px; }
 .nav a.on { background: var(--accent); color: var(--accent-ink); }
-.nav .crumb { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; }
+.nav a.none:not(.on) { color: var(--muted); }
+.live { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--z2); margin-right: 7px; }
 
 /* hero */
 .hero { padding: 28px 0 18px; }
@@ -262,7 +263,7 @@ body { overscroll-behavior-y: none; }
 @media (max-width: 899px) {
   input, select, textarea, .search { font-size: 16px; }
   .nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; justify-content: space-around; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-bottom: 0; border-top: 1px solid var(--line); }
-  .nav a, .nav .crumb { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .nav a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; }
   main { padding-top: env(safe-area-inset-top); padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .rest-dock { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .hero { padding-top: 20px; }
@@ -294,3 +295,9 @@ body { overscroll-behavior-y: none; }
 .log-items li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .log-items li > span { display: flex; flex-direction: column; }
 .log-items time { white-space: nowrap; }
+.log-start { margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+
+/* workout in progress */
+.in-progress { color: var(--ink-2); display: inline-flex; align-items: center; }
+a.btn { text-decoration: none; }
+@media (max-width: 480px) { .nav a { padding: 6px 4px; letter-spacing: 0.04em; white-space: nowrap; } }
