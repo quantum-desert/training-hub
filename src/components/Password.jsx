@@ -18,8 +18,8 @@ export function PasswordPrompt({ onOpen, onCancel }) {
   return (
     <dialog ref={ref} className="ask" aria-labelledby="ask-title" onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <form onSubmit={submit}>
-        <h2 id="ask-title">Password to edit</h2>
-        <p className="muted small">You'll stay unlocked until you close this page. Viewing doesn't need a password.</p>
+        <h2 id="ask-title">Enter password</h2>
+        <p className="muted small">You'll stay unlocked until you close this page. It's needed for edits and exports, not for viewing.</p>
         <input type="password" aria-label="Password" autoComplete="current-password" autoFocus value={value} onChange={(e) => setValue(e.target.value)} />
         <p className="small" role="status">{{ wrong: "That password isn't right.", failed: "Couldn't check the password in this browser." }[state] || ""}</p>
         <div className="toolbar">

@@ -135,7 +135,7 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
         </div>
         <div className="toolbar small">
-          <span className="muted">{lock === "locked" ? "Edits are locked." : lock === "open" ? "Edits are unlocked until you close this page." : "No edit password is set."}</span>
+          <span className="muted">{lock === "locked" ? "Edits and exports are locked." : lock === "open" ? "Edits and exports are unlocked until you close this page." : "No edit password is set."}</span>
           {lock && <button className="btn sm ghost" onClick={lock === "locked" ? onUnlock : onLock}>{lock === "locked" ? "Unlock" : "Lock now"}</button>}
           <a className="btn sm ghost" href="#/password">{lock ? "Change password" : "Set password"}</a>
         </div>
