@@ -8,6 +8,7 @@
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
+import { cleanStats } from "./zepp.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
 const STARTED = "started"; // ...and its start event
@@ -124,9 +125,23 @@ export function removeEvents(log, allChecks, ids) {
   };
 }
 
+// Only known fields are taken from an imported file; anything else in it is dropped.
+const TEXT = ["id", "sessionId", "session", "day", "week", "name", "dose", "section", "kind"];
+const NUMBERS = ["ex", "sets", "minutes", "done", "total"];
+function cleanEvent(e) {
+  const out = { type: e.type, at: new Date(e.at).toISOString() };
+  for (const k of TEXT) if (typeof e[k] === "string") out[k] = e[k].slice(0, 200);
+  for (const k of NUMBERS) if (Number.isFinite(e[k])) out[k] = e[k];
+  if (e.manual === true) out.manual = true;
+  if (e.stats && typeof e.stats === "object") out.stats = cleanStats(e.stats);
+  return out;
+}
+
 export function mergeLogs(log, incoming) {
   const have = new Set(log.map((e) => e.id));
-  const valid = incoming.filter((e) => e && e.id && !have.has(e.id) && !Number.isNaN(Date.parse(e.at)));
+  const valid = incoming
+    .filter((e) => e && typeof e.id === "string" && typeof e.sessionId === "string" && ["start", "exercise", "workout"].includes(e.type) && !have.has(e.id) && !Number.isNaN(Date.parse(e.at)))
+    .map(cleanEvent);
   return [...log, ...valid];
 }
 

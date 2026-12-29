@@ -125,11 +125,12 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
       <section className="panel">
         <h2>Your data</h2>
         <p className="muted small">
-          Edits and your workout log save in this browser only. Export them to move to another device, or to send to Claude so they can be made part of the default plan.
+          Your edits and workout log stay in this browser and are never uploaded. <b>Back up everything</b> includes your log and heart rate data, so keep that file private. <b>Export plan only</b> has just your workouts and notes, to share or send to Claude for the default plan.
           {Object.keys(stored).length > 0 ? ` ${Object.keys(stored).length} session(s) changed.` : " No changes yet."}
         </p>
         <div className="row gap wrap">
-          <button className="btn sm" onClick={onExport}>Export (.json)</button>
+          <button className="btn sm" onClick={() => onExport(true)}>Back up everything</button>
+          <button className="btn sm ghost" onClick={() => onExport(false)}>Export plan only</button>
           <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
         </div>

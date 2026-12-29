@@ -72,11 +72,12 @@ export default function App({ initialRoute }) {
     go(`/s/${s.id}`);
   };
 
-  const exportEdits = () => {
-    const blob = new Blob([exportAll({ sessions: stored, weekAB, log })], { type: "application/json" });
+  // The plan alone is safe to share. The backup also holds the training log.
+  const exportEdits = (withLog) => {
+    const blob = new Blob([exportAll({ sessions: stored, weekAB, ...(withLog && { log }) })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `training-hub-edits-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `training-hub-${withLog ? "PRIVATE-backup" : "plan"}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };

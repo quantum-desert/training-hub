@@ -1,3 +1,9 @@
 node_modules/
 .DS_Store
 *.log
+
+# Personal data: this repository is public
+training-hub-*.json
+*.jpg
+*.jpeg
+*.heic

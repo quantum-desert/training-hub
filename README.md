@@ -38,3 +38,11 @@ npm run build    # rebuilds docs/
 ```
 
 Commit `docs/` after building. GitHub Pages can serve **`main` / `/docs`** (direct) or **`main` / (root)**, where `index.html` forwards to `docs/`.
+
+## Privacy
+
+This repository and its site are public. Everything you record (log, heart rate, edits) stays in your browser's storage and is never uploaded.
+
+- The built page has a Content-Security-Policy that blocks the page from contacting any other site. Fonts and the text reader are served from here.
+- "Back up everything" includes the training log, so keep that file private. "Export plan only" doesn't.
+- `npm run build` ends with `scripts/check-privacy.js`, which fails on email addresses, exported data, photos or links to unexpected sites. `.gitignore` covers exports and photos too.
