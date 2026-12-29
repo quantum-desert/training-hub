@@ -343,3 +343,6 @@ a.btn { text-decoration: none; }
 :root:not([data-theme="dark"]) .count.p-some { color: #a16207; } /* readable yellow on light */
 .card-progress { height: 4px; background: var(--p-track); }
 .card-progress > div { height: 100%; background: var(--p); transition: width 0.3s; }
+
+.stopwatch { padding: 6px 0 14px; }
+.stopwatch .rest-time { margin-bottom: 10px; }
