@@ -160,6 +160,9 @@ export default function SessionView({ session, onSave, onReset, customized, user
           const open = openSec.has(sec.id) || edit;
           const timed = isTimed(sec);
           const timedDone = timed && !!checks[`${sec.id}:${DONE}`];
+          const keys = tickKeys(sec);
+          const ticked = keys.filter((k) => checks[k]).length;
+          const status = ticked === 0 ? "none" : ticked < keys.length ? "some" : "all";
           const stats = sec.kind === "cardio" ? statsFor(sec) : undefined;
           const tickTimed = () => { if (!stats || confirm("Untick this and remove its Zepp data?")) onToggle(sec, DONE); };
           const phases = timed ? phasesFor(sec) : [];
@@ -170,12 +173,15 @@ export default function SessionView({ session, onSave, onReset, customized, user
                 <span className="card-title">
                   <span className="label">{sec.label}</span>
                   {KIND_BADGE[sec.kind] && <span className={`badge b-${sec.kind}`}>{KIND_BADGE[sec.kind]}</span>}
-                  {timedDone && <span className="badge tag-complete">✓ Done</span>}
+                  {timedDone && open && <span className="badge tag-complete">✓ Done</span>}
                   {sec.rounds > 1 && <span className="badge">{sec.rounds} rounds</span>}
                 </span>
-                <span className="muted small">{sec.minutes} min · {sec.items.length}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</span>
+                <span className="muted small">{sec.minutes} min · {open || !keys.length ? sec.items.length : <span className={`count p-${status}`} aria-label={`${ticked} of ${keys.length} done`}>{ticked}/{keys.length}</span>}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</span>
                 <span className="chev">{open ? "▴" : "▾"}</span>
               </button>
+              {!open && keys.length > 0 && (
+                <div className={`card-progress p-${status}`} aria-hidden="true"><div style={{ width: `${(ticked / keys.length) * 100}%` }} /></div>
+              )}
               {open && (
                 <div className="card-body">
                   {edit && (

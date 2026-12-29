@@ -334,3 +334,12 @@ a.btn { text-decoration: none; }
 .zepp-zones li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 0; border: 0; }
 .zepp-zones .bar { grid-column: 1 / -1; }
 .log-items li.with-stats { flex-wrap: wrap; }
+
+/* progress on closed cards: red none, yellow some, green all */
+.p-none { --p: var(--hard); --p-track: var(--hard-line); }
+.p-some { --p: #eab308; --p-track: var(--line); }
+.p-all { --p: var(--z2); --p-track: var(--z2); }
+.count { color: var(--p); font-weight: 500; }
+:root:not([data-theme="dark"]) .count.p-some { color: #a16207; } /* readable yellow on light */
+.card-progress { height: 4px; background: var(--p-track); }
+.card-progress > div { height: 100%; background: var(--p); transition: width 0.3s; }
