@@ -318,3 +318,19 @@ a.btn { text-decoration: none; }
 .gen-phrase { min-height: 40px; padding: 6px 12px; font-size: 12px; letter-spacing: 0; text-transform: none; text-align: left; }
 .gen-try { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 12px; }
 .tag-complete { color: var(--z2); background: var(--z2-bg); border-color: var(--z2-line); }
+
+/* zepp snapshots and timed-block ticks */
+.timed-tick { border: 1px solid var(--line-2); border-radius: 4px; background: var(--surface); padding: 10px 12px; margin-bottom: 10px; align-items: center; }
+.zepp { margin: 10px 0; }
+.zepp-note { margin: 6px 0 0; }
+.zepp-form { background: var(--surface); border: 1px solid var(--line-2); border-radius: 6px; padding: 12px; }
+.zepp-form p { margin: 0 0 10px; }
+.zepp-form input, .zepp-form select { color: var(--ink); min-width: 0; }
+.zepp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.zepp-grid .wide { grid-column: 1 / -1; }
+.zepp-stats { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 12px; margin: 6px 0 10px; }
+.zepp-stats .meta { margin: 0; }
+.zepp-zones { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; font-size: 11px; }
+.zepp-zones li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 0; border: 0; }
+.zepp-zones .bar { grid-column: 1 / -1; }
+.log-items li.with-stats { flex-wrap: wrap; }

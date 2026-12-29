@@ -1,5 +1,6 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+// "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js).
 // "workout" events also hold `done` and `total` exercise counts, and `manual` when
 // the workout was marked complete by hand rather than by ticking everything.
 // A session's checks map "sectionId:index" to the id of the event that check
@@ -16,10 +17,14 @@ const makeEvent = (session, extra) => ({
   session: session.title, day: session.day, week: session.week, ...extra,
 });
 
-export const isCheckable = (sec) => sec.kind !== "cardio" && sec.kind !== "sauna";
+// Cardio and sauna are ticked as a whole block, under the index DONE.
+export const DONE = "done";
+export const isTimed = (sec) => sec.kind === "cardio" || sec.kind === "sauna";
+export const tickKeys = (sec) => (isTimed(sec) ? (sec.items.length ? [`${sec.id}:${DONE}`] : []) : sec.items.map((_, i) => `${sec.id}:${i}`));
+const timedDose = (sec) => sec.items.filter((it) => it.zone !== "easy").map((it) => it.detail).join(" + ") || `${sec.minutes} min`;
 
 export function progress(session, checks) {
-  const keys = session.sections.filter(isCheckable).flatMap((sec) => sec.items.map((_, i) => `${sec.id}:${i}`));
+  const keys = session.sections.flatMap(tickKeys);
   return { total: keys.length, done: keys.filter((k) => checks[k]).length };
 }
 
@@ -58,7 +63,9 @@ export function toggleCheck({ log, checks, session, sec, index }) {
 
   if (next[key]) remove(key);
   else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
-  else {
+  else if (index === DONE) {
+    add(key, { type: "exercise", name: sec.label, dose: timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio" });
+  } else {
     const it = sec.items[index];
     add(key, {
       type: "exercise",
@@ -84,8 +91,20 @@ export function toggleCheck({ log, checks, session, sec, index }) {
 // `order` lists the old index of each item in its new position (null = new or swapped).
 export function remapChecks(checks, secId, order) {
   const next = Object.fromEntries(Object.entries(checks).filter(([k]) => k.slice(0, k.lastIndexOf(":")) !== secId));
+  if (checks[`${secId}:${DONE}`]) next[`${secId}:${DONE}`] = checks[`${secId}:${DONE}`];
   order.forEach((old, i) => { const v = checks[`${secId}:${old}`]; if (v) next[`${secId}:${i}`] = v; });
   return next;
+}
+
+export const setStats = (log, id, stats) => log.map((e) => (e.id === id ? { ...e, stats } : e));
+
+// A snapshot that isn't part of a logged workout gets its own entry on its own date.
+export function addCardio(log, stats) {
+  const id = newId("log");
+  return [...log, {
+    id, type: "exercise", at: stats.at, sessionId: `cardio-${id}`, session: stats.sport, day: "Cardio",
+    name: stats.sport, dose: "", section: "Cardio", stats,
+  }];
 }
 
 // Remove events, and untick any checks that created them.

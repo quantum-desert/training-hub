@@ -19,11 +19,12 @@ export function phasesFor(section) {
   return out;
 }
 
-export function IntervalPlayer({ title, phases, onClose }) {
+export function IntervalPlayer({ title, phases, onClose, onDone }) {
   const [idx, setIdx] = useState(0);
   const [left, setLeft] = useState(phases[0]?.sec || 0);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  const [finished, setFinished] = useState(false);
   const lock = useRef(null);
   const endAt = useRef(null);
   const warned = useRef(-1);
@@ -38,7 +39,7 @@ export function IntervalPlayer({ title, phases, onClose }) {
         setIdx((i) => {
           const n = i + 1;
           if (n >= phases.length) {
-            setRunning(false); setDone(true); setLeft(0); beep(990, 200, 3);
+            setRunning(false); setDone(true); setFinished(true); setLeft(0); beep(990, 200, 3);
             return i;
           }
           beep(phases[n].zone === "hard" ? 1040 : 740, 220, 2);
@@ -58,6 +59,9 @@ export function IntervalPlayer({ title, phases, onClose }) {
     return () => { cancelled = true; lock.current?.release?.(); lock.current = null; };
   }, [running]);
 
+  // Finished on the clock (not skipped to the end): tell the session once
+  useEffect(() => { if (finished) onDone?.(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [finished]);
+
   const total = phases.reduce((a, p) => a + p.sec, 0);
   const elapsed = phases.slice(0, idx).reduce((a, p) => a + p.sec, 0) + ((phases[idx]?.sec || 0) - left);
   const ph = phases[idx];
@@ -67,7 +71,7 @@ export function IntervalPlayer({ title, phases, onClose }) {
     if (idx + 1 >= phases.length) { setRunning(false); setDone(true); setLeft(0); return; }
     setIdx(idx + 1); setLeft(phases[idx + 1].sec);
   };
-  const reset = () => { setRunning(false); setDone(false); setIdx(0); setLeft(phases[0].sec); };
+  const reset = () => { setRunning(false); setDone(false); setFinished(false); setIdx(0); setLeft(phases[0].sec); };
 
   return (
     <div className="overlay" role="dialog" aria-label={`${title} timer`}>

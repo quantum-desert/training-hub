@@ -6,7 +6,7 @@ import GenerateView from "./components/GenerateView.jsx";
 import LogView from "./components/LogView.jsx";
 import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
-import { WORKOUT, canResume, clearChecks, mergeLogs, removeEvents, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
+import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, removeEvents, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
 import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
@@ -92,13 +92,16 @@ export default function App({ initialRoute }) {
   const active = byId[activeId];
   const okToSwitch = (s) => !active || active.id === s.id || confirm(`Close "${active.title}" and start "${s.title}"?`);
 
+  const okToAdd = (stats, id) => !log.some((e) => e.id !== id && e.stats && e.stats.at === stats.at && e.stats.seconds === stats.seconds)
+    || confirm("This Zepp workout is already in your log. Add it again?");
+
   let body;
   const viewing = route === "/session" ? active : byId[route.match(/^\/s\/(.+)$/)?.[1]];
   if (viewing) {
     const s = viewing;
     const isActive = s.id === active?.id;
     const ck = checks[s.id] || {};
-    const toggle = (sec, index) => {
+    const toggle = (sec, index, stats) => {
       // Checking something off starts the workout if it isn't in progress.
       let from = { log, checks: ck };
       if (!isActive && !ck[sec ? `${sec.id}:${index}` : WORKOUT]) {
@@ -107,6 +110,7 @@ export default function App({ initialRoute }) {
         setActive(s.id);
       }
       const n = toggleCheck({ ...from, session: s, sec, index });
+      if (stats) n.log = setStats(n.log, n.checks[`${sec.id}:${index}`], stats);
       persistLog(n.log);
       persistChecks({ ...checks, [s.id]: n.checks });
     };
@@ -135,6 +139,13 @@ export default function App({ initialRoute }) {
         setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
         completion={log.find((e) => e.id === ck[WORKOUT])}
         onToggle={toggle}
+        statsFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.stats}
+        onStats={(sec, stats) => {
+          const id = ck[`${sec.id}:${DONE}`];
+          if (!okToAdd(stats, id)) return;
+          if (id) persistLog(setStats(log, id, stats));
+          else toggle(sec, DONE, stats); // a snapshot means it was done
+        }}
         onFinish={() => { toggle(); setActive(null); go("/log"); }}
         usedIn={usedIn}
       />
@@ -164,7 +175,7 @@ export default function App({ initialRoute }) {
     );
   } else if (route === "/log") {
     body = (
-      <LogView log={log} byId={byId} onRemove={(ids) => {
+      <LogView log={log} byId={byId} onSnapshot={(stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats))} onRemove={(ids) => {
         const n = removeEvents(log, checks, ids);
         // Removing the open workout's start discards that workout.
         if (active && ids.includes(startEvent(log, checks[active.id] || {})?.id)) setActive(null);
