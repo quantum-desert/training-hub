@@ -23,7 +23,7 @@ function SessionCard({ s, slot, onOpen, edited }) {
   );
 }
 
-export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, go, onNew, onExport, onImport }) {
+export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport }) {
   const fileRef = useRef(null);
   const resolve = (ref) => byId[typeof ref === "string" ? ref : ref[weekAB]];
   const planned = WEEK.filter((d) => d.type === "session").map((d) => resolve(d.session));
@@ -38,7 +38,10 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, go,
   return (
     <div className="week">
       <header className="hero">
-        <div className="eyebrow"><span className="pulse" />Weekly template</div>
+        <div className="row between center-v">
+          <div className="eyebrow"><span className="pulse" />Weekly template</div>
+          <label className="check"><input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} />Light theme</label>
+        </div>
         <h1>Training Hub</h1>
         <ul className="goals">
           {GOALS.map((g) => <li key={g.rank}><span className="k">{g.rank}</span>{g.text}</li>)}
@@ -120,14 +123,14 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, go,
       </section>
 
       <section className="panel">
-        <h2>Your edits</h2>
+        <h2>Your data</h2>
         <p className="muted small">
-          Edits save in this browser only. Export them to move to another device, or to send to Claude so they can be made part of the default plan.
+          Edits and your workout log save in this browser only. Export them to move to another device, or to send to Claude so they can be made part of the default plan.
           {Object.keys(stored).length > 0 ? ` ${Object.keys(stored).length} session(s) changed.` : " No changes yet."}
         </p>
         <div className="row gap wrap">
-          <button className="btn sm" onClick={onExport}>Export edits (.json)</button>
-          <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import edits</button>
+          <button className="btn sm" onClick={onExport}>Export (.json)</button>
+          <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
         </div>
       </section>

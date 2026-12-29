@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
+import { WORKOUT, isCheckable, progress, remapChecks } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import { IntervalPlayer, RestTimer, phasesFor } from "./Timers.jsx";
 
@@ -74,7 +75,7 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, usedIn }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, usedIn }) {
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => new Set([session.sections[0]?.id]));
   const [player, setPlayer] = useState(null);
@@ -82,17 +83,20 @@ export default function SessionView({ session, onSave, onReset, customized, user
 
   const mins = sessionMinutes(session);
   const cardio = sessionCardio(session);
-  const checkable = session.sections.filter((s) => s.kind !== "cardio" && s.kind !== "sauna");
-  const total = checkable.reduce((a, s) => a + s.items.length, 0);
-  const doneCount = Object.values(checks).filter(Boolean).length;
+  const { total, done: doneCount } = progress(session, checks);
 
   const update = (fn) => { const s = clone(session); fn(s); onSave(s); };
+  // Change a section's items; `order` keeps checks with their exercises (see remapChecks).
+  const reorder = (si, order, fn) => {
+    update((s) => fn(s.sections[si].items));
+    setChecks(remapChecks(checks, session.sections[si].id, order));
+  };
   const toggleSec = (id) => setOpenSec((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const pick = (ex) => {
     const { si, ii } = picker;
-    update((s) => {
-      const items = s.sections[si].items;
+    const order = session.sections[si].items.map((_, i) => (i === ii ? null : i));
+    reorder(si, order, (items) => {
       if (ii == null) items.push({ ex: ex.id, sets: "3", detail: "10 reps" });
       else items[ii] = { ...items[ii], ex: ex.id, name: undefined, note: undefined, alt: undefined };
     });
@@ -116,9 +120,12 @@ export default function SessionView({ session, onSave, onReset, customized, user
           <span className="muted small">{doneCount}/{total}</span>
         </div>
         <div className="toolbar">
+          {total === 0 && session.sections.some((s) => s.items.length) && (
+            <button className="btn sm" aria-pressed={!!checks[WORKOUT]} onClick={() => onToggle()}>{checks[WORKOUT] ? "✓ Completed" : "Mark complete"}</button>
+          )}
           <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Done editing" : "Edit"}</button>
           <button className="btn sm ghost" onClick={onDuplicate}>Duplicate</button>
-          {doneCount > 0 && <button className="btn sm ghost" onClick={() => setChecks({})}>Clear checks</button>}
+          {doneCount > 0 && <button className="btn sm ghost" title="Your log is kept" onClick={() => setChecks({})}>Clear checks</button>}
           {customized && !userMade && <button className="btn sm ghost" onClick={() => { if (confirm("Reset this session to the default plan?")) onReset(); }}>Reset to default</button>}
           {userMade && <button className="btn sm danger" onClick={() => { if (confirm("Delete this custom session?")) onDelete(); }}>Delete</button>}
           {customized && <span className="tag tag-edited">{userMade ? "Your session" : "Edited"}</span>}
@@ -136,7 +143,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
       <div className="sections">
         {session.sections.map((sec, si) => {
           const open = openSec.has(sec.id) || edit;
-          const timed = sec.kind === "cardio" || sec.kind === "sauna";
+          const timed = !isCheckable(sec);
           const phases = timed ? phasesFor(sec) : [];
           return (
             <section key={sec.id} className={`card k-${sec.kind} ${open ? "open" : ""}`}>
@@ -185,15 +192,18 @@ export default function SessionView({ session, onSave, onReset, customized, user
                           timed={timed}
                           edit={edit}
                           done={!!checks[key]}
-                          onToggle={timed ? null : () => setChecks({ ...checks, [key]: !checks[key] })}
+                          onToggle={timed ? null : () => onToggle(sec, ii)}
                           onEdit={(patch) => update((s) => { Object.assign(s.sections[si].items[ii], patch); })}
                           onSwap={() => setPicker({ si, ii, block: EX_BY_ID[it.ex]?.block || "all" })}
-                          onRemove={() => update((s) => { s.sections[si].items.splice(ii, 1); })}
-                          onMove={(d) => update((s) => {
-                            const arr = s.sections[si].items; const j = ii + d;
-                            if (j < 0 || j >= arr.length) return;
-                            [arr[ii], arr[j]] = [arr[j], arr[ii]];
-                          })}
+                          onRemove={() => reorder(si, sec.items.map((_, i) => i).filter((i) => i !== ii), (items) => { items.splice(ii, 1); })}
+                          onMove={(d) => {
+                            const j = ii + d;
+                            if (j < 0 || j >= sec.items.length) return;
+                            const swap = (arr) => { [arr[ii], arr[j]] = [arr[j], arr[ii]]; };
+                            const order = sec.items.map((_, i) => i);
+                            swap(order);
+                            reorder(si, order, swap);
+                          }}
                         />
                       );
                     })}
