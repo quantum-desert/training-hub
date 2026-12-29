@@ -19,7 +19,9 @@ A static site for a 3-day training week (Thursday evening, Saturday and Sunday m
 | `src/data/sessions.js` | The default sessions |
 | `src/data/plan.js` | Week layout, goals, principles |
 | `src/data/exercises.js` | Exercise library |
+| `app/index.html` | Source page (Vite entry) |
 | `docs/` | Built site served by GitHub Pages |
+| `index.html` | Forwards to `docs/` when Pages serves the repo root |
 
 ## Develop
 
@@ -29,4 +31,4 @@ npm run dev      # local preview
 npm run build    # rebuilds docs/
 ```
 
-Commit `docs/` after building. GitHub Pages serves it from **Settings → Pages → Deploy from a branch → `main` / `/docs`**.
+Commit `docs/` after building. GitHub Pages can serve **`main` / `/docs`** (direct) or **`main` / (root)**, where `index.html` forwards to `docs/`.
