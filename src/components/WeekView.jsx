@@ -23,7 +23,7 @@ function SessionCard({ s, slot, onOpen, edited }) {
   );
 }
 
-export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport }) {
+export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport, lock, onLock, onUnlock }) {
   const fileRef = useRef(null);
   const resolve = (ref) => byId[typeof ref === "string" ? ref : ref[weekAB]];
   const planned = WEEK.filter((d) => d.type === "session").map((d) => resolve(d.session));
@@ -125,13 +125,19 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
       <section className="panel">
         <h2>Your data</h2>
         <p className="muted small">
-          Edits and your workout log save in this browser only. Export them to move to another device, or to send to Claude so they can be made part of the default plan.
+          Your edits and workout log stay in this browser and are never uploaded. <b>Back up everything</b> includes your log and heart rate data, so keep that file private. <b>Export plan only</b> has just your workouts and notes, to share or send to Claude for the default plan.
           {Object.keys(stored).length > 0 ? ` ${Object.keys(stored).length} session(s) changed.` : " No changes yet."}
         </p>
         <div className="row gap wrap">
-          <button className="btn sm" onClick={onExport}>Export (.json)</button>
+          <button className="btn sm" onClick={() => onExport(true)}>Back up everything</button>
+          <button className="btn sm ghost" onClick={() => onExport(false)}>Export plan only</button>
           <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
+        </div>
+        <div className="toolbar small">
+          <span className="muted">{lock === "locked" ? "Edits are locked." : lock === "open" ? "Edits are unlocked until you close this page." : "No edit password is set."}</span>
+          {lock && <button className="btn sm ghost" onClick={lock === "locked" ? onUnlock : onLock}>{lock === "locked" ? "Unlock" : "Lock now"}</button>}
+          <a className="btn sm ghost" href="#/password">{lock ? "Change password" : "Set password"}</a>
         </div>
       </section>
       <footer className="muted small foot">Default plan: {Object.keys(DEFAULTS_BY_ID).length} sessions.</footer>

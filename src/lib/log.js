@@ -1,5 +1,6 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+// "exercise" events also hold `ex`, `kind`, `sets` and `minutes` for the Trends page (see stats.js).
 // "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js).
 // "workout" events also hold `done` and `total` exercise counts, and `manual` when
 // the workout was marked complete by hand rather than by ticking everything.
@@ -7,6 +8,7 @@
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
+import { cleanStats } from "./zepp.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
 const STARTED = "started"; // ...and its start event
@@ -68,14 +70,15 @@ export function toggleCheck({ log, checks, session, sec, index, dose }) {
   if (next[key]) remove(key);
   else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
   else if (index === DONE) {
-    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio" });
+    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio", ...(sec.kind === "cardio" && { minutes: sec.minutes }) });
   } else {
     const it = sec.items[index];
     add(key, {
       type: "exercise",
       name: it.name || EX_BY_ID[it.ex]?.name || "Custom exercise",
       dose: `${it.sets ? `${it.sets} × ` : ""}${it.detail || ""}`,
-      section: sec.label,
+      section: sec.label, ex: it.ex, kind: sec.kind,
+      ...(!it.sets && sec.rounds && { sets: sec.rounds }),
     });
   }
 
@@ -122,9 +125,23 @@ export function removeEvents(log, allChecks, ids) {
   };
 }
 
+// Only known fields are taken from an imported file; anything else in it is dropped.
+const TEXT = ["id", "sessionId", "session", "day", "week", "name", "dose", "section", "kind"];
+const NUMBERS = ["ex", "sets", "minutes", "done", "total"];
+function cleanEvent(e) {
+  const out = { type: e.type, at: new Date(e.at).toISOString() };
+  for (const k of TEXT) if (typeof e[k] === "string") out[k] = e[k].slice(0, 200);
+  for (const k of NUMBERS) if (Number.isFinite(e[k])) out[k] = e[k];
+  if (e.manual === true) out.manual = true;
+  if (e.stats && typeof e.stats === "object") out.stats = cleanStats(e.stats);
+  return out;
+}
+
 export function mergeLogs(log, incoming) {
   const have = new Set(log.map((e) => e.id));
-  const valid = incoming.filter((e) => e && e.id && !have.has(e.id) && !Number.isNaN(Date.parse(e.at)));
+  const valid = incoming
+    .filter((e) => e && typeof e.id === "string" && typeof e.sessionId === "string" && ["start", "exercise", "workout"].includes(e.type) && !have.has(e.id) && !Number.isNaN(Date.parse(e.at)))
+    .map(cleanEvent);
   return [...log, ...valid];
 }
 
