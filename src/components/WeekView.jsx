@@ -1,8 +1,9 @@
 import { useRef } from "react";
 import { GOALS, PRINCIPLES, WEEK } from "../data/plan.js";
+import { syncText } from "./SyncPage.jsx";
 import { DEFAULTS_BY_ID, sessionCardio, sessionMinutes } from "../lib/store.js";
 
-// The same mark is in app/index.html (tab icon) and the PNG icons in public/.
+// The same mark is in the icon files in public/.
 const Logo = () => (
   <svg className="logo" viewBox="0 0 96 96" aria-hidden="true">
     <rect width="96" height="96" rx="20" />
@@ -33,7 +34,7 @@ function SessionCard({ s, slot, onOpen, edited }) {
   );
 }
 
-export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport, lock, onLock, onUnlock }) {
+export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport, sync, lock, onLock, onUnlock }) {
   const fileRef = useRef(null);
   const resolve = (ref) => byId[typeof ref === "string" ? ref : ref[weekAB]];
   const planned = WEEK.filter((d) => d.type === "session").map((d) => resolve(d.session));
@@ -135,7 +136,7 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
       <section className="panel">
         <h2>Your data</h2>
         <p className="muted small">
-          Your edits and workout log stay in this browser and are never uploaded. <b>Back up everything</b> includes your log and heart rate data, so keep that file private. <b>Export plan only</b> has just your workouts and notes, to share or send to Claude for the default plan.
+          {sync.conn ? "Your edits and workout log are saved in this browser and synced to your private GitHub repository." : "Your edits and workout log are saved only in this browser. Turn on sync to have them in your other browsers too."} <b>Back up everything</b> includes your log and heart rate data, so keep that file private. <b>Export plan only</b> has just your workouts and notes, to share or send to Claude for the default plan.
           {Object.keys(stored).length > 0 ? ` ${Object.keys(stored).length} session(s) changed.` : " No changes yet."}
         </p>
         <div className="row gap wrap">
@@ -143,6 +144,11 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
           <button className="btn sm ghost" onClick={() => onExport(false)}>Export plan only</button>
           <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
+        </div>
+        <div className="toolbar small">
+          <span className="muted">{sync.conn ? syncText(sync) : "Sync is off."}</span>
+          {sync.conn && <button className="btn sm ghost" disabled={sync.running} onClick={sync.sync}>Sync now</button>}
+          <a className="btn sm ghost" href="#/sync">{sync.conn ? "Sync settings" : "Set up sync"}</a>
         </div>
         <div className="toolbar small">
           <span className="muted">{lock === "locked" ? "Edits and exports are locked." : lock === "open" ? "Edits and exports are unlocked until you close this page." : "No edit password is set."}</span>

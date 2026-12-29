@@ -1,10 +1,11 @@
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
+import { syncText } from "./SyncPage.jsx";
 import { groupByDay, saunaTime } from "../lib/log.js";
 
 const time = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const date = (d) => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 
-export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaunaTime }) {
+export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaunaTime, sync }) {
   // Recently logged cardio with no snapshot yet
   const targets = log.filter((e) => e.type === "exercise" && e.section === "Cardio" && !e.stats).slice(-20).reverse()
     .map((e) => ({ id: e.id, day: new Date(e.at).toDateString(), label: `${e.name} · ${e.session}, ${new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}` }));
@@ -18,8 +19,9 @@ export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaun
         <h1>Log</h1>
         <p className="muted small">
           {log.length
-            ? `${workouts} completed workout${workouts === 1 ? "" : "s"} · ${checked} exercise${checked === 1 ? "" : "s"} checked off. Saved in this browser.`
+            ? `${workouts} completed workout${workouts === 1 ? "" : "s"} · ${checked} exercise${checked === 1 ? "" : "s"} checked off.`
             : "Nothing logged yet. Start a workout or check off an exercise and it will appear here."}
+          {" "}{sync.conn ? syncText(sync) : "Saved only in this browser."}{(!sync.conn || sync.error) && <> <a href="#/sync">{sync.conn ? "Sync settings" : "Set up sync"}</a></>}
         </p>
         <ZeppImport targets={targets} onSave={onSnapshot} />
         {sauna && <p className="small">Sauna stopwatch {sauna.startedAt ? "running" : "paused"}. Its time is saved here when you press Stop. <a href={`#/s/${sauna.sessionId}`}>Go to the stopwatch</a></p>}

@@ -39,6 +39,15 @@ npm run build    # rebuilds docs/
 
 Commit `docs/` after building. GitHub Pages can serve **`main` / `/docs`** (direct) or **`main` / (root)**, where `index.html` forwards to `docs/`.
 
+## Sync
+
+Optional, set up once per browser at `#/sync` with a private GitHub repository and a fine-grained access key limited to it (Contents: read and write). The log, ticks and workout edits are kept in one file, `engine-room.json`.
+
+- The site refuses to sync to a repository that isn't private, and checks every time.
+- The newer version of each log entry or workout wins, and deletions carry over. The repository's history keeps earlier versions.
+- It syncs when the page opens or comes back into view, and a few seconds after a change. Offline changes go up next time.
+- The key is kept in that browser's storage. Pages on the same web address could read it, which is why it should only reach the one repository. Delete it on GitHub to cut a lost device off.
+
 ## Edit password
 
 Viewing is public. When a password is set, exporting, or anything that changes the plan or the log, asks for it once, then stays unlocked until the page is closed.
@@ -50,8 +59,8 @@ It keeps other people from casually changing things in your browser. It isn't en
 
 ## Privacy
 
-This repository and its site are public. Everything you record (log, heart rate, edits) stays in your browser's storage and is never uploaded.
+This repository and its site are public. Everything you record (log, heart rate, edits) stays in your browser's storage. It only leaves if you turn on sync, and then only to your own private repository.
 
-- The built page has a Content-Security-Policy that blocks the page from contacting any other site. Fonts and the text reader are served from here.
+- The built page has a Content-Security-Policy that blocks the page from contacting any site except GitHub's API, which only sync uses. Fonts and the text reader are served from here.
 - "Back up everything" includes the training log, so keep that file private. "Export plan only" doesn't.
 - `npm run build` ends with `scripts/check-privacy.js`, which fails on email addresses, exported data, photos or links to unexpected sites. `.gitignore` covers exports and photos too.
