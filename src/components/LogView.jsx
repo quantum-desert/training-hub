@@ -6,6 +6,7 @@ const date = (d) => new Date(d).toLocaleDateString([], { weekday: "long", month:
 export default function LogView({ log, byId, onRemove }) {
   const days = groupByDay(log);
   const workouts = log.filter((e) => e.type === "workout").length;
+  const checked = log.filter((e) => e.type === "exercise").length;
   return (
     <div className="log">
       <header className="hero">
@@ -13,8 +14,8 @@ export default function LogView({ log, byId, onRemove }) {
         <h1>Log</h1>
         <p className="muted small">
           {log.length
-            ? `${workouts} completed workout${workouts === 1 ? "" : "s"} · ${log.length - workouts} exercises checked off. Saved in this browser.`
-            : "Nothing logged yet. Check off an exercise in a session and it will appear here."}
+            ? `${workouts} completed workout${workouts === 1 ? "" : "s"} · ${checked} exercise${checked === 1 ? "" : "s"} checked off. Saved in this browser.`
+            : "Nothing logged yet. Start a workout or check off an exercise and it will appear here."}
         </p>
       </header>
       {days.map(({ day, groups }) => (
@@ -23,6 +24,7 @@ export default function LogView({ log, byId, onRemove }) {
           {groups.map((events) => {
             const s = events[events.length - 1];
             const done = events.findLast((e) => e.type === "workout");
+            const starts = events.filter((e) => e.type === "start");
             const exercises = events.filter((e) => e.type === "exercise");
             return (
               <article key={s.sessionId} className="panel">
@@ -34,6 +36,7 @@ export default function LogView({ log, byId, onRemove }) {
                   <button className="btn xs ghost" aria-label={`Remove ${s.session} on ${date(day)} from the log`}
                     onClick={() => { if (confirm(`Remove "${s.session}" on ${date(day)} from the log?`)) onRemove(events.map((e) => e.id)); }}>Remove</button>
                 </div>
+                {starts.map((e) => <div key={e.id} className="log-start">Started · {time(e.at)}</div>)}
                 {done && <div className="log-done">✓ Workout complete · {time(done.at)}</div>}
                 <ul className="log-items">
                   {exercises.map((e) => (

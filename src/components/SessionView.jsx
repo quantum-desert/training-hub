@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
-import { WORKOUT, isCheckable, progress, remapChecks } from "../lib/log.js";
+import { WORKOUT, clearChecks, isCheckable, progress, remapChecks } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
-import { IntervalPlayer, RestTimer, phasesFor } from "./Timers.jsx";
+import { IntervalPlayer, phasesFor } from "./Timers.jsx";
 
 const KIND_BADGE = {
   anchor: "Anchor", mcgill: "McGill Big 3", knee: "Left knee", cardio: "Cardio",
@@ -75,15 +75,19 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, usedIn }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, onStart, onClose, usedIn }) {
+  const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
-  const [openSec, setOpenSec] = useState(() => new Set([session.sections[0]?.id]));
+  const [openSec, setOpenSec] = useState(() => {
+    // Coming back mid-workout: open the first section with something left to do.
+    const next = session.sections.find((sec) => isCheckable(sec) && sec.items.some((_, i) => !checks[`${sec.id}:${i}`]));
+    return new Set([(doneCount > 0 && next ? next : session.sections[0])?.id]);
+  });
   const [player, setPlayer] = useState(null);
   const [picker, setPicker] = useState(null); // { si, ii | null, block }
 
   const mins = sessionMinutes(session);
   const cardio = sessionCardio(session);
-  const { total, done: doneCount } = progress(session, checks);
 
   const update = (fn) => { const s = clone(session); fn(s); onSave(s); };
   // Change a section's items; `order` keeps checks with their exercises (see remapChecks).
@@ -119,13 +123,21 @@ export default function SessionView({ session, onSave, onReset, customized, user
           <div className="bar flex"><div className="bar-fill" style={{ width: `${total ? (doneCount / total) * 100 : 0}%` }} /></div>
           <span className="muted small">{doneCount}/{total}</span>
         </div>
+        <div className="toolbar workout-bar">
+          {active ? (
+            <>
+              <button className="btn" onClick={onClose}>Close session</button>
+              <span className="small in-progress"><span className="live" />In progress{startedAt ? ` · started ${new Date(startedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : ""}</span>
+            </>
+          ) : <button className="btn primary" onClick={onStart}>{resumable ? "Resume workout" : "Start workout"}</button>}
+        </div>
         <div className="toolbar">
           {total === 0 && session.sections.some((s) => s.items.length) && (
             <button className="btn sm" aria-pressed={!!checks[WORKOUT]} onClick={() => onToggle()}>{checks[WORKOUT] ? "✓ Completed" : "Mark complete"}</button>
           )}
           <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Done editing" : "Edit"}</button>
           <button className="btn sm ghost" onClick={onDuplicate}>Duplicate</button>
-          {doneCount > 0 && <button className="btn sm ghost" title="Your log is kept" onClick={() => setChecks({})}>Clear checks</button>}
+          {doneCount > 0 && <button className="btn sm ghost" title="Your log is kept" onClick={() => setChecks(clearChecks(checks))}>Clear checks</button>}
           {customized && !userMade && <button className="btn sm ghost" onClick={() => { if (confirm("Reset this session to the default plan?")) onReset(); }}>Reset to default</button>}
           {userMade && <button className="btn sm danger" onClick={() => { if (confirm("Delete this custom session?")) onDelete(); }}>Delete</button>}
           {customized && <span className="tag tag-edited">{userMade ? "Your session" : "Edited"}</span>}
@@ -228,7 +240,6 @@ export default function SessionView({ session, onSave, onReset, customized, user
         </aside>
       )}
 
-      <RestTimer />
       {player && <IntervalPlayer title={player.title} phases={player.phases} onClose={() => setPlayer(null)} />}
       {picker && (
         <div className="overlay" role="dialog" aria-label="Choose an exercise">
