@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
-import { DONE, clearChecks, isTimed, progress, remapChecks, tickKeys } from "../lib/log.js";
+import { DONE, clearChecks, isTimed, progress, remapChecks, saunaSection, tickKeys } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
-import { IntervalPlayer, phasesFor } from "./Timers.jsx";
+import { IntervalPlayer, Stopwatch, phasesFor } from "./Timers.jsx";
 
 const KIND_BADGE = {
   anchor: "Anchor", mcgill: "McGill Big 3", knee: "Left knee", cardio: "Cardio",
-  sauna: "Sauna", superset: "Superset", circuit: "Circuit",
+  sauna: "Optional", superset: "Superset", circuit: "Circuit",
 };
 const KINDS = ["warmup", "anchor", "standard", "superset", "circuit", "knee", "mcgill", "cardio", "sauna", "cooldown"];
 
@@ -76,7 +76,7 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, usedIn }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn }) {
   const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => {
@@ -87,6 +87,9 @@ export default function SessionView({ session, onSave, onReset, customized, user
   const [player, setPlayer] = useState(null);
   const [picker, setPicker] = useState(null); // { si, ii | null, block }
 
+  const saunaSec = saunaSection(session);
+  // While editing, show only what is really in the plan
+  const cards = edit || session.sections.includes(saunaSec) ? session.sections : [...session.sections, saunaSec];
   const mins = sessionMinutes(session);
   const cardio = sessionCardio(session);
 
@@ -128,7 +131,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
           {active ? (
             <>
               {!completion && (
-                <button className="btn primary" onClick={() => { if (doneCount > 0 || confirm("Nothing is ticked. Mark the workout complete anyway?")) onFinish(); }}>Finish workout</button>
+                <button className="btn primary" onClick={() => { if (sauna || Object.keys(checks).some((k) => k.includes(":")) || confirm("Nothing is ticked. Mark the workout complete anyway?")) onFinish(); }}>Finish workout</button>
               )}
               <button className="btn" onClick={onClose}>Close session</button>
               <span className="small in-progress"><span className="live" />In progress{startedAt ? ` · started ${new Date(startedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : ""}</span>
@@ -156,13 +159,17 @@ export default function SessionView({ session, onSave, onReset, customized, user
       </div>
 
       <div className="sections">
-        {session.sections.map((sec, si) => {
+        {cards.map((sec, si) => {
           const open = openSec.has(sec.id) || edit;
           const timed = isTimed(sec);
           const timedDone = timed && !!checks[`${sec.id}:${DONE}`];
+          const keys = tickKeys(sec);
+          const ticked = keys.filter((k) => checks[k]).length;
+          const status = ticked === 0 ? "none" : ticked < keys.length ? "some" : "all";
           const stats = sec.kind === "cardio" ? statsFor(sec) : undefined;
-          const tickTimed = () => { if (!stats || confirm("Untick this and remove its Zepp data?")) onToggle(sec, DONE); };
-          const phases = timed ? phasesFor(sec) : [];
+          const tickTimed = () => { if (!(stats || (timedDone && isSauna)) || confirm(stats ? "Untick this and remove its Zepp data?" : "Untick the sauna and remove it from the log?")) onToggle(sec, DONE); };
+          const isSauna = sec === saunaSec;
+          const phases = sec.kind === "cardio" ? phasesFor(sec) : [];
           return (
             <section key={sec.id} className={`card k-${sec.kind} ${open ? "open" : ""}`}>
               <button className="card-head" onClick={() => toggleSec(sec.id)} aria-expanded={open}>
@@ -170,12 +177,15 @@ export default function SessionView({ session, onSave, onReset, customized, user
                 <span className="card-title">
                   <span className="label">{sec.label}</span>
                   {KIND_BADGE[sec.kind] && <span className={`badge b-${sec.kind}`}>{KIND_BADGE[sec.kind]}</span>}
-                  {timedDone && <span className="badge tag-complete">✓ Done</span>}
+                  {timedDone && open && <span className="badge tag-complete">✓ Done</span>}
                   {sec.rounds > 1 && <span className="badge">{sec.rounds} rounds</span>}
                 </span>
-                <span className="muted small">{sec.minutes} min · {sec.items.length}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</span>
+                <span className="muted small">{sec.kind === "sauna" ? <>{sec.minutes ? `~${sec.minutes} min` : "Record your time"}{timedDone ? <> · <span className="count p-all">✓ {doseFor(sec)}</span></> : sauna && isSauna ? <> · <span className="live" />stopwatch {sauna.startedAt ? "running" : "paused"}</> : ""}</> : <>{sec.minutes} min · {open || !keys.length ? sec.items.length : <span className={`count p-${status}`} aria-label={`${ticked} of ${keys.length} done`}>{ticked}/{keys.length}</span>}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</>}</span>
                 <span className="chev">{open ? "▴" : "▾"}</span>
               </button>
+              {!open && keys.length > 0 && (
+                <div className={`card-progress p-${status}`} aria-hidden="true"><div style={{ width: `${(ticked / keys.length) * 100}%` }} /></div>
+              )}
               {open && (
                 <div className="card-body">
                   {edit && (
@@ -201,10 +211,11 @@ export default function SessionView({ session, onSave, onReset, customized, user
                   {timed && phases.length > 0 && !edit && (
                     <button className="btn primary sm play" onClick={() => setPlayer({ title: sec.label, phases, sec })}>▶ Start timer · {phases.length} phase{phases.length > 1 ? "s" : ""}</button>
                   )}
-                  {timed && sec.items.length > 0 && !edit && (
+                  {isSauna && !edit && !timedDone && <Stopwatch state={sauna} onAction={onSauna} />}
+                  {timed && (sec.items.length > 0 || isSauna) && !edit && !(isSauna && sauna) && (
                     <div className="item tappable timed-tick" onClick={tickTimed}>
                       <button className={`cb ${timedDone ? "on" : ""}`} aria-pressed={timedDone} aria-label={`Mark ${sec.label} done`}>{timedDone ? "✓" : ""}</button>
-                      <div><div className="item-name">{timedDone ? "Done" : "Mark as done"}</div><div className="muted small">With or without the timer</div></div>
+                      <div><div className="item-name">{timedDone ? "Done" : "Mark as done"}</div><div className="muted small">{sec.kind !== "sauna" ? "With or without the timer" : timedDone ? doseFor(sec) : "If you didn't time it"}</div></div>
                     </div>
                   )}
                   {sec.kind === "cardio" && !edit && (stats ? <ZeppStats stats={stats} /> : null)}

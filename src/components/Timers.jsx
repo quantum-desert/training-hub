@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { beep, fmt, holdWakeLock } from "../lib/sound.js";
+import { mmss } from "../lib/zepp.js";
 import { EX_BY_ID } from "../lib/store.js";
 
 // Turn a cardio/sauna section into a flat list of timed phases.
@@ -101,6 +102,29 @@ export function IntervalPlayer({ title, phases, onClose, onDone }) {
             </li>
           ))}
         </ol>
+      </div>
+    </div>
+  );
+}
+
+// Counts up from timestamps, so it stays right through locks, reloads and page changes.
+export function Stopwatch({ state, onAction }) {
+  const [, tick] = useState(0);
+  const running = !!state?.startedAt;
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => tick((n) => n + 1), 250);
+    return () => clearInterval(t);
+  }, [running]);
+  const ms = state ? state.banked + (running ? Date.now() - state.startedAt : 0) : 0;
+  return (
+    <div className="stopwatch">
+      <div className="rest-time" role="timer">{mmss(Math.max(0, Math.floor(ms / 1000)))}</div>
+      <div className="row gap center">
+        {running
+          ? <button className="btn" onClick={() => onAction("pause")}>Pause</button>
+          : <button className="btn primary" onClick={() => onAction("start")}>Start</button>}
+        <button className="btn" disabled={!state} onClick={() => onAction("stop")}>Stop</button>
       </div>
     </div>
   );

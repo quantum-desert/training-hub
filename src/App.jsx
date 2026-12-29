@@ -6,7 +6,8 @@ import GenerateView from "./components/GenerateView.jsx";
 import LogView from "./components/LogView.jsx";
 import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
-import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, removeEvents, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
+import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, removeEvents, saunaSection, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
+import { mmss } from "./lib/zepp.js";
 import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
@@ -28,6 +29,7 @@ export default function App({ initialRoute }) {
   const [checks, setChecksAll] = useState(() => load("checks", {}));
   const [log, setLogState] = useState(() => load("log", []));
   const [activeId, setActiveState] = useState(() => load("active", null)); // session of the workout in progress
+  const [sauna, setSaunaState] = useState(() => load("sauna", null)); // stopwatch: { sessionId, startedAt | null, banked } in ms
   const [draft, setDraft] = useState({ prompt: "", result: null }); // Generate page, kept while the app is open
   const [light, setLight] = useTheme();
   const [weekAB, setWeekABState] = useState(() => load("weekAB", "A"));
@@ -50,6 +52,7 @@ export default function App({ initialRoute }) {
   const persistChecks = (next) => { setChecksAll(next); save("checks", next); };
   const persistLog = (next) => { setLogState(next); save("log", next); };
   const setActive = (id) => { setActiveState(id); save("active", id); };
+  const setSauna = (s) => { setSaunaState(s); save("sauna", s); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
 
   const saveSession = (s) => persist({ ...stored, [s.id]: s });
@@ -90,6 +93,27 @@ export default function App({ initialRoute }) {
   };
 
   const active = byId[activeId];
+  // Stop the sauna stopwatch and log its time. Takes and returns { log, checks } so
+  // it can be combined with whatever else is being saved.
+  const stopSauna = (state) => {
+    const s = byId[sauna?.sessionId];
+    if (sauna) setSauna(null);
+    const ms = sauna ? sauna.banked + (sauna.startedAt ? Date.now() - sauna.startedAt : 0) : 0;
+    if (!s || ms < 1000) return state;
+    const sec = saunaSection(s);
+    const ck = state.checks[s.id] || {};
+    if (ck[`${sec.id}:${DONE}`]) return state;
+    const n = toggleCheck({ log: state.log, checks: ck, session: s, sec, index: DONE, dose: mmss(Math.floor(ms / 1000)) });
+    return { log: n.log, checks: { ...state.checks, [s.id]: n.checks } };
+  };
+  const commit = (state) => { persistLog(state.log); persistChecks(state.checks); };
+  // Make a workout the open one, closing any other.
+  const begin = (s) => {
+    const state = sauna && sauna.sessionId !== s.id ? stopSauna({ log, checks }) : { log, checks };
+    const n = startWorkout({ log: state.log, checks: state.checks[s.id] || {}, session: s });
+    setActive(s.id);
+    return { log: n.log, checks: { ...state.checks, [s.id]: n.checks } };
+  };
   const okToSwitch = (s) => !active || active.id === s.id || confirm(`Close "${active.title}" and start "${s.title}"?`);
 
   const okToAdd = (stats, id) => !log.some((e) => e.id !== id && e.stats && e.stats.at === stats.at && e.stats.seconds === stats.seconds)
@@ -103,16 +127,14 @@ export default function App({ initialRoute }) {
     const ck = checks[s.id] || {};
     const toggle = (sec, index, stats) => {
       // Checking something off starts the workout if it isn't in progress.
-      let from = { log, checks: ck };
+      let state = { log, checks };
       if (!isActive && !ck[sec ? `${sec.id}:${index}` : WORKOUT]) {
-        if (!okToSwitch(s)) return;
-        from = startWorkout({ ...from, session: s });
-        setActive(s.id);
+        if (!okToSwitch(s)) return { log, checks };
+        state = begin(s);
       }
-      const n = toggleCheck({ ...from, session: s, sec, index });
+      const n = toggleCheck({ log: state.log, checks: state.checks[s.id] || {}, session: s, sec, index });
       if (stats) n.log = setStats(n.log, n.checks[`${sec.id}:${index}`], stats);
-      persistLog(n.log);
-      persistChecks({ ...checks, [s.id]: n.checks });
+      return { log: n.log, checks: { ...state.checks, [s.id]: n.checks } };
     };
     body = (
       <SessionView
@@ -123,30 +145,38 @@ export default function App({ initialRoute }) {
         onSave={saveSession}
         onReset={() => resetSession(s.id)}
         onDuplicate={() => duplicate(s)}
-        onDelete={() => { resetSession(s.id); if (isActive) setActive(null); go("/"); }}
+        onDelete={() => { resetSession(s.id); if (isActive) setActive(null); if (sauna?.sessionId === s.id) setSauna(null); go("/"); }}
         checks={ck}
         startedAt={isActive ? startEvent(log, ck)?.at : undefined}
         active={isActive}
         resumable={canResume(log, ck)}
         onStart={() => {
           if (!okToSwitch(s)) return;
-          const n = startWorkout({ log, checks: ck, session: s });
-          persistLog(n.log);
-          persistChecks({ ...checks, [s.id]: n.checks });
-          setActive(s.id);
+          commit(begin(s));
         }}
-        onClose={() => setActive(null)}
+        onClose={() => { commit(stopSauna({ log, checks })); setActive(null); }}
+        sauna={sauna?.sessionId === s.id ? sauna : null}
+        onSauna={(action) => {
+          if (action === "stop") return commit(stopSauna({ log, checks }));
+          if (action === "pause") return setSauna({ ...sauna, startedAt: null, banked: sauna.banked + Date.now() - sauna.startedAt });
+          if (!isActive) {
+            if (!okToSwitch(s)) return;
+            commit(begin(s));
+          }
+          setSauna({ sessionId: s.id, startedAt: Date.now(), banked: sauna?.sessionId === s.id ? sauna.banked : 0 });
+        }}
+        doseFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.dose}
         setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
         completion={log.find((e) => e.id === ck[WORKOUT])}
-        onToggle={toggle}
+        onToggle={(sec, index) => commit(toggle(sec, index))}
         statsFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.stats}
         onStats={(sec, stats) => {
           const id = ck[`${sec.id}:${DONE}`];
           if (!okToAdd(stats, id)) return;
           if (id) persistLog(setStats(log, id, stats));
-          else toggle(sec, DONE, stats); // a snapshot means it was done
+          else commit(toggle(sec, DONE, stats)); // a snapshot means it was done
         }}
-        onFinish={() => { toggle(); setActive(null); go("/log"); }}
+        onFinish={() => { commit(stopSauna(toggle())); setActive(null); go("/log"); }}
         usedIn={usedIn}
       />
     );
@@ -178,7 +208,7 @@ export default function App({ initialRoute }) {
       <LogView log={log} byId={byId} onSnapshot={(stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats))} onRemove={(ids) => {
         const n = removeEvents(log, checks, ids);
         // Removing the open workout's start discards that workout.
-        if (active && ids.includes(startEvent(log, checks[active.id] || {})?.id)) setActive(null);
+        if (active && ids.includes(startEvent(log, checks[active.id] || {})?.id)) { setActive(null); if (sauna?.sessionId === active.id) setSauna(null); }
         persistLog(n.log);
         persistChecks(n.checks);
       }} />

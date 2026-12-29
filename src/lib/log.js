@@ -17,11 +17,15 @@ const makeEvent = (session, extra) => ({
   session: session.title, day: session.day, week: session.week, ...extra,
 });
 
-// Cardio and sauna are ticked as a whole block, under the index DONE.
+// Cardio and sauna are ticked as a whole block, under the index DONE. Sauna is
+// optional, so it never counts toward completing the workout.
 export const DONE = "done";
 export const isTimed = (sec) => sec.kind === "cardio" || sec.kind === "sauna";
-export const tickKeys = (sec) => (isTimed(sec) ? (sec.items.length ? [`${sec.id}:${DONE}`] : []) : sec.items.map((_, i) => `${sec.id}:${i}`));
-const timedDose = (sec) => sec.items.filter((it) => it.zone !== "easy").map((it) => it.detail).join(" + ") || `${sec.minutes} min`;
+// The sauna card every workout has: its own sauna section, or this stand-in.
+const SAUNA = { id: "sauna-optional", label: "Sauna", kind: "sauna", minutes: 0, items: [] };
+export const saunaSection = (session) => session.sections.find((sec) => sec.kind === "sauna") || SAUNA;
+export const tickKeys = (sec) => (sec.kind === "sauna" ? [] : isTimed(sec) ? (sec.items.length ? [`${sec.id}:${DONE}`] : []) : sec.items.map((_, i) => `${sec.id}:${i}`));
+const timedDose = (sec) => sec.items.filter((it) => it.zone !== "easy").map((it) => it.detail).join(" + ") || (sec.minutes ? `${sec.minutes} min` : "");
 
 export function progress(session, checks) {
   const keys = session.sections.flatMap(tickKeys);
@@ -47,7 +51,7 @@ export const clearChecks = (checks) => (checks[STARTED] ? { [STARTED]: checks[ST
 
 // Pass `sec` and `index` to toggle an exercise. Leave them out to mark the workout
 // complete with whatever is ticked so far, or to undo that.
-export function toggleCheck({ log, checks, session, sec, index }) {
+export function toggleCheck({ log, checks, session, sec, index, dose }) {
   const key = sec ? `${sec.id}:${index}` : WORKOUT;
   const next = { ...checks };
   const add = (k, extra) => {
@@ -64,7 +68,7 @@ export function toggleCheck({ log, checks, session, sec, index }) {
   if (next[key]) remove(key);
   else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
   else if (index === DONE) {
-    add(key, { type: "exercise", name: sec.label, dose: timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio" });
+    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio" });
   } else {
     const it = sec.items[index];
     add(key, {
