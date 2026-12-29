@@ -21,18 +21,17 @@
   --display: "Bebas Neue", Impact, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1220; --surface: #111a2b; --surface-2: #0f1727; --line: #1e2a3d; --line-2: #2c3b54;
-    --ink: #e5e9f0; --ink-2: #a8b3c4; --muted: #6b7a90; --accent: #e5e9f0; --accent-ink: #0b1220;
-    --z2: #4ade80; --z2-bg: #0f2a1a; --z2-line: #1f4d30;
-    --erg: #7dd3fc; --erg-bg: #0c2233; --erg-line: #164863;
-    --hard: #f87171; --hard-bg: #2a1215; --hard-line: #5b2026;
-    --mcg: #fbbf24; --mcg-bg: #261c0b; --mcg-line: #5c4512; --mcg-dot: #f59e0b;
-    --knee: #c4b5fd; --knee-bg: #1d1733; --knee-line: #3b2f66;
-    --heat: #fdba74; --heat-bg: #2a1a0c; --heat-line: #5c3612;
-    color-scheme: dark;
-  }
+/* data-theme is set by app/index.html before paint, then by lib/theme.js */
+:root[data-theme="dark"] {
+  --bg: #0b1220; --surface: #111a2b; --surface-2: #0f1727; --line: #1e2a3d; --line-2: #2c3b54;
+  --ink: #e5e9f0; --ink-2: #a8b3c4; --muted: #6b7a90; --accent: #e5e9f0; --accent-ink: #0b1220;
+  --z2: #4ade80; --z2-bg: #0f2a1a; --z2-line: #1f4d30;
+  --erg: #7dd3fc; --erg-bg: #0c2233; --erg-line: #164863;
+  --hard: #f87171; --hard-bg: #2a1215; --hard-line: #5b2026;
+  --mcg: #fbbf24; --mcg-bg: #261c0b; --mcg-line: #5c4512; --mcg-dot: #f59e0b;
+  --knee: #c4b5fd; --knee-bg: #1d1733; --knee-line: #3b2f66;
+  --heat: #fdba74; --heat-bg: #2a1a0c; --heat-line: #5c3612;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -282,3 +281,16 @@ body { overscroll-behavior-y: none; }
 }
 @media (display-mode: standalone) { .nav { padding-top: 6px; } }
 .tl { min-height: 40px; justify-content: center; touch-action: manipulation; }
+
+/* light theme checkbox */
+.check { flex-direction: row; align-items: center; gap: 8px; min-height: 44px; margin: 0; font-size: 11px; color: var(--ink-2); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+/* log */
+.log h2 { margin-top: 20px; }
+.log .sc-title a { color: inherit; text-decoration: none; }
+.log-done { margin-top: 10px; padding: 6px 10px; font-size: 12px; border: 1px solid var(--z2-line); border-radius: 4px; background: var(--z2-bg); color: var(--z2); }
+.log-items { list-style: none; padding: 0; margin: 10px 0 0; }
+.log-items li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.log-items li > span { display: flex; flex-direction: column; }
+.log-items time { white-space: nowrap; }

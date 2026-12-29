@@ -1,0 +1,93 @@
+// Workout log. Events are snapshots, so later plan edits never rewrite history:
+//   { id, type: "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
+// A session's checks map "sectionId:index" to the id of the event that check
+// created, so unchecking removes exactly that event. (Checks saved before the
+// log existed hold `true` and have no event.)
+import { EX_BY_ID, newId } from "./store.js";
+
+export const WORKOUT = "workout"; // key in a session's checks holding its completion event
+
+export const isCheckable = (sec) => sec.kind !== "cardio" && sec.kind !== "sauna";
+
+export function progress(session, checks) {
+  const keys = session.sections.filter(isCheckable).flatMap((sec) => sec.items.map((_, i) => `${sec.id}:${i}`));
+  return { total: keys.length, done: keys.filter((k) => checks[k]).length };
+}
+
+// Pass `sec` and `index` to toggle an exercise. Leave them out to toggle completion
+// directly, for sessions with nothing to check off (all cardio).
+export function toggleCheck({ log, checks, session, sec, index }) {
+  const key = sec ? `${sec.id}:${index}` : WORKOUT;
+  const next = { ...checks };
+  const add = (k, extra) => {
+    const ev = {
+      id: newId("log"), at: new Date().toISOString(), sessionId: session.id,
+      session: session.title, day: session.day, week: session.week, ...extra,
+    };
+    next[k] = ev.id;
+    log = [...log, ev];
+  };
+  const remove = (k) => {
+    const id = next[k];
+    delete next[k];
+    log = log.filter((e) => e.id !== id);
+  };
+
+  if (next[key]) remove(key);
+  else if (!sec) add(WORKOUT, { type: "workout" });
+  else {
+    const it = sec.items[index];
+    add(key, {
+      type: "exercise",
+      name: it.name || EX_BY_ID[it.ex]?.name || "Custom exercise",
+      dose: `${it.sets ? `${it.sets} × ` : ""}${it.detail || ""}`,
+      section: sec.label,
+    });
+  }
+
+  if (!sec) return { log, checks: next };
+
+  const { total, done } = progress(session, next);
+  const complete = total > 0 && done === total;
+  if (complete && !next[WORKOUT]) add(WORKOUT, { type: "workout" });
+  else if (!complete && next[WORKOUT]) remove(WORKOUT);
+  return { log, checks: next };
+}
+
+// Keep checks on the right exercises when a section's items are edited.
+// `order` lists the old index of each item in its new position (null = new or swapped).
+export function remapChecks(checks, secId, order) {
+  const next = Object.fromEntries(Object.entries(checks).filter(([k]) => k.slice(0, k.lastIndexOf(":")) !== secId));
+  order.forEach((old, i) => { const v = checks[`${secId}:${old}`]; if (v) next[`${secId}:${i}`] = v; });
+  return next;
+}
+
+// Remove events, and untick any checks that created them.
+export function removeEvents(log, allChecks, ids) {
+  const gone = new Set(ids);
+  return {
+    log: log.filter((e) => !gone.has(e.id)),
+    checks: Object.fromEntries(Object.entries(allChecks).map(([sid, c]) => [
+      sid, Object.fromEntries(Object.entries(c).filter(([, v]) => !gone.has(v))),
+    ])),
+  };
+}
+
+export function mergeLogs(log, incoming) {
+  const have = new Set(log.map((e) => e.id));
+  const valid = incoming.filter((e) => e && e.id && !have.has(e.id) && !Number.isNaN(Date.parse(e.at)));
+  return [...log, ...valid];
+}
+
+// Newest day first; within a day, one group per session.
+export function groupByDay(log) {
+  const days = new Map();
+  for (const e of [...log].sort((a, b) => a.at.localeCompare(b.at))) {
+    const day = new Date(e.at).toDateString();
+    if (!days.has(day)) days.set(day, new Map());
+    const groups = days.get(day);
+    if (!groups.has(e.sessionId)) groups.set(e.sessionId, []);
+    groups.get(e.sessionId).push(e);
+  }
+  return [...days].reverse().map(([day, groups]) => ({ day, groups: [...groups.values()].reverse() }));
+}

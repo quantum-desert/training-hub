@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import WeekView from "./components/WeekView.jsx";
 import SessionView from "./components/SessionView.jsx";
 import Library from "./components/Library.jsx";
+import LogView from "./components/LogView.jsx";
+import { mergeLogs, removeEvents, toggleCheck } from "./lib/log.js";
+import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
 function useHashRoute() {
@@ -20,6 +23,8 @@ export default function App({ initialRoute }) {
   const route = initialRoute || hashRoute;
   const [stored, setStored] = useState(() => load("sessions", {}));
   const [checks, setChecksAll] = useState(() => load("checks", {}));
+  const [log, setLogState] = useState(() => load("log", []));
+  const [light, setLight] = useTheme();
   const [weekAB, setWeekABState] = useState(() => load("weekAB", "A"));
 
   const sessions = useMemo(() => mergeSessions(stored), [stored]);
@@ -37,10 +42,12 @@ export default function App({ initialRoute }) {
   }, [sessions]);
 
   const persist = (next) => { setStored(next); save("sessions", next); };
+  const persistChecks = (next) => { setChecksAll(next); save("checks", next); };
+  const persistLog = (next) => { setLogState(next); save("log", next); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
 
   const saveSession = (s) => persist({ ...stored, [s.id]: s });
-  const resetSession = (id) => { const n = { ...stored }; delete n[id]; persist(n); };
+  const resetSession = (id) => { const n = { ...stored }; delete n[id]; persist(n); persistChecks({ ...checks, [id]: {} }); };
   const duplicate = (s) => {
     const copy = { ...clone(s), id: newId(), title: `${s.title} (copy)`, day: "Custom", slot: "Your session", week: undefined };
     persist({ ...stored, [copy.id]: copy });
@@ -56,7 +63,7 @@ export default function App({ initialRoute }) {
   };
 
   const exportEdits = () => {
-    const blob = new Blob([exportAll({ sessions: stored, weekAB })], { type: "application/json" });
+    const blob = new Blob([exportAll({ sessions: stored, weekAB, log })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `training-hub-edits-${new Date().toISOString().slice(0, 10)}.json`;
@@ -67,9 +74,10 @@ export default function App({ initialRoute }) {
     try {
       const data = JSON.parse(await file.text());
       if (data.app !== "training-hub" || typeof data.sessions !== "object") throw new Error("Not a Training Hub export");
-      if (!confirm(`Replace your current edits with ${Object.keys(data.sessions).length} session(s) from this file?`)) return;
+      if (!confirm(`Replace your current edits with ${Object.keys(data.sessions).length} session(s) from this file? Its log entries are added to yours.`)) return;
       persist(data.sessions);
       if (data.weekAB) setWeekAB(data.weekAB);
+      if (Array.isArray(data.log)) persistLog(mergeLogs(log, data.log));
     } catch (e) {
       alert(`Couldn't import: ${e.message}`);
     }
@@ -91,9 +99,22 @@ export default function App({ initialRoute }) {
         onDuplicate={() => duplicate(s)}
         onDelete={() => { resetSession(s.id); go("/"); }}
         checks={ck}
-        setChecks={(c) => { const n = { ...checks, [s.id]: c }; setChecksAll(n); save("checks", n); }}
+        setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
+        onToggle={(sec, index) => {
+          const n = toggleCheck({ log, checks: ck, session: s, sec, index });
+          persistLog(n.log);
+          persistChecks({ ...checks, [s.id]: n.checks });
+        }}
         usedIn={usedIn}
       />
+    );
+  } else if (route === "/log") {
+    body = (
+      <LogView log={log} byId={byId} onRemove={(ids) => {
+        const n = removeEvents(log, checks, ids);
+        persistLog(n.log);
+        persistChecks(n.checks);
+      }} />
     );
   } else if (route === "/library") {
     body = (
@@ -109,16 +130,17 @@ export default function App({ initialRoute }) {
   } else {
     body = (
       <WeekView byId={byId} weekAB={weekAB} setWeekAB={setWeekAB} stored={stored} customs={customs}
-        go={go} onNew={newBlank} onExport={exportEdits} onImport={importEdits} />
+        light={light} setLight={setLight} go={go} onNew={newBlank} onExport={exportEdits} onImport={importEdits} />
     );
   }
 
-  const tab = route === "/library" ? "lib" : route.startsWith("/s/") ? "s" : "week";
+  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route.startsWith("/s/") ? "s" : "week";
   return (
     <>
       <nav className="nav">
         <a href="#/" className={tab === "week" ? "on" : ""}>Week</a>
         <a href="#/library" className={tab === "lib" ? "on" : ""}>Library</a>
+        <a href="#/log" className={tab === "log" ? "on" : ""}>Log</a>
         {tab === "s" && <span className="crumb">Session</span>}
       </nav>
       <main>{body}</main>
