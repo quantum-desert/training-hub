@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { GOALS, PRINCIPLES, WEEK } from "../data/plan.js";
 import { DEFAULTS_BY_ID, sessionCardio, sessionMinutes } from "../lib/store.js";
 
-// The same mark is in app/index.html (tab icon) and the PNG icons in public/.
+// The same mark is in the icon files in public/.
 const Logo = () => (
   <svg className="logo" viewBox="0 0 96 96" aria-hidden="true">
     <rect width="96" height="96" rx="20" />
