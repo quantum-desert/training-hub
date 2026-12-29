@@ -8,7 +8,7 @@
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
-import { cleanStats } from "./zepp.js";
+import { cleanStats, mmss, parseTime } from "./zepp.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
 const STARTED = "started"; // ...and its start event
@@ -70,7 +70,7 @@ export function toggleCheck({ log, checks, session, sec, index, dose }) {
   if (next[key]) remove(key);
   else if (!sec) add(WORKOUT, { type: "workout", manual: true, ...progress(session, next) });
   else if (index === DONE) {
-    add(key, { type: "exercise", name: sec.label, dose: dose || timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio", ...(sec.kind === "cardio" && { minutes: sec.minutes }) });
+    add(key, { type: "exercise", name: sec.label, dose: dose ?? timedDose(sec), section: sec.kind === "sauna" ? "Sauna" : "Cardio", ...(sec.kind === "cardio" && { minutes: sec.minutes }) });
   } else {
     const it = sec.items[index];
     add(key, {
@@ -102,6 +102,26 @@ export function remapChecks(checks, secId, order) {
   order.forEach((old, i) => { const v = checks[`${secId}:${old}`]; if (v) next[`${secId}:${i}`] = v; });
   return next;
 }
+
+// Sauna time as words: "15:30" → "15 min 30 sec". Planned doses like "15 min" stay as they are.
+export function saunaTime(dose) {
+  const s = parseTime(dose);
+  return s == null ? dose || "" : [s >= 60 && `${Math.floor(s / 60)} min`, s % 60 && `${s % 60} sec`].filter(Boolean).join(" ");
+}
+
+// Ask for a sauna time. Returns "m:ss", "" for no time, or null if cancelled.
+export function askSaunaTime(current = "") {
+  for (let value = current; ;) {
+    value = prompt("Sauna time in minutes, or minutes:seconds (like 15 or 15:30). Leave empty for no time.", value);
+    if (value == null) return null;
+    value = value.trim();
+    if (!value) return "";
+    const s = /^\d+(\.\d+)?$/.test(value) ? Math.round(value * 60) : parseTime(value);
+    if (s > 0 && s <= 4 * 3600) return mmss(s);
+  }
+}
+
+export const setDose = (log, id, dose) => log.map((e) => (e.id === id ? { ...e, dose } : e));
 
 export const setStats = (log, id, stats) => log.map((e) => (e.id === id ? { ...e, stats } : e));
 

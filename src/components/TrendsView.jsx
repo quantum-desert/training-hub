@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { METRICS, RANGES, buckets, niceMax, setsBy, toRecords, totals, within } from "../lib/stats.js";
+import { AREAS, METRICS, RANGES, buckets, niceMax, toRecords, topExercises, totals, within } from "../lib/stats.js";
 
 const num = (n) => Math.round(n).toLocaleString();
 const UNIT = { sets: "sets", reps: "reps", cardio: "min cardio", sauna: "min sauna", workouts: "workouts" };
@@ -41,7 +41,7 @@ function Columns({ data, metric }) {
 }
 
 function Rows({ data }) {
-  const max = Math.max(...data.map((d) => d.value));
+  const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <ul className="hbars">
       {data.map((d) => (
@@ -95,7 +95,7 @@ function HeartRate({ points, from, to }) {
 export default function TrendsView({ log, byId }) {
   const [range, setRange] = useState("12w");
   const [metric, setMetric] = useState("sets");
-  const [group, setGroup] = useState("area");
+  const [area, setArea] = useState("All");
   const records = useMemo(() => toRecords(log, byId), [log, byId]);
 
   const spans = buckets(range);
@@ -106,7 +106,11 @@ export default function TrendsView({ log, byId }) {
   const before = within(records, prev[0].from, from);
   const last = totals(before);
   const rows = spans.map((b) => ({ ...b, ...totals(within(now, b.from, b.to)) }));
-  const split = setsBy(now, group);
+  const inArea = (list, a) => list.filter((r) => r.area === a);
+  const areaMetric = area === "Cardio" ? "cardio" : "sets";
+  const top = topExercises(area === "All" ? now : inArea(now, area), areaMetric);
+  const byArea = [...AREAS.filter((a) => a !== "Cardio"), "Other"].map((a) => ({ label: a, value: totals(inArea(now, a)).sets }))
+    .filter((d) => d.label !== "Other" || d.value);
   const hr = now.filter((r) => r.stats?.avgHr).map((r) => ({ at: new Date(r.stats.at || r.at), hr: r.stats.avgHr, sport: r.stats.sport, minutes: r.cardio }))
     .filter((r) => r.at >= from && r.at < to).sort((a, b) => a.at - b.at);
   const rangeName = RANGES.find((r) => r[0] === range)[1];
@@ -152,10 +156,19 @@ export default function TrendsView({ log, byId }) {
           </section>
 
           <section className="panel">
-            <h2>Where the sets go</h2>
-            <Chips label="Group sets by" options={[["area", "Body area"], ["name", "Exercise"]]} value={group} onChange={setGroup} />
-            {split.length ? <Rows data={split} /> : <p className="muted small">No working sets in this range.</p>}
-            {group === "name" && split.length === 10 && <p className="muted small">Top 10 by sets.</p>}
+            <h2>By body area</h2>
+            <Chips label="Body area" options={["All", ...AREAS].map((a) => [a, a])} value={area} onChange={setArea} />
+            {area === "All" ? (
+              <>
+                <h3>Sets</h3>
+                <Rows data={byArea} />
+                <p className="muted small">Plus {num(total.cardio)} min of cardio.</p>
+              </>
+            ) : (
+              <Columns key={range + area} metric={areaMetric} data={spans.map((b) => ({ label: b.label, title: b.title, value: totals(inArea(within(now, b.from, b.to), area))[areaMetric] }))} />
+            )}
+            <h3>{area === "Cardio" ? "Minutes by session type" : area === "All" ? "Top exercises by sets" : "Sets by exercise"}</h3>
+            {top.length ? <Rows data={top} /> : <p className="muted small">Nothing logged in this range.</p>}
           </section>
 
           <section className="panel">

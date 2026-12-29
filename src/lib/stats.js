@@ -30,7 +30,10 @@ const plannedMinutes = (dose = "") => {
   return [...dose.matchAll(/([\d.]+) min\b/g)].reduce((a, m) => a + Number(m[1]), 0);
 };
 
-const areaOf = (ex) => (!ex ? "Other" : ex.block === "core" ? "Core" : { push: "Push", pull: "Pull", legs: "Legs" }[ex.type] || "Full body");
+export const AREAS = ["Push", "Pull", "Core", "Legs", "Cardio"];
+// Moves that work everything are counted once, under their main job
+const MAIN_AREA = { 105: "Core", 117: "Legs", 121: "Pull", 123: "Core", 132: "Legs" };
+const areaOf = (ex) => MAIN_AREA[ex?.id] || (ex?.block === "core" ? "Core" : { push: "Push", pull: "Pull", legs: "Legs" }[ex?.type] || "Other");
 
 // One flat record per ticked item.
 export function toRecords(log, sessionsById) {
@@ -38,7 +41,7 @@ export function toRecords(log, sessionsById) {
     const at = new Date(e.at);
     const base = { at, sets: 0, reps: 0, cardio: 0, sauna: 0, workout: e.sessionId.startsWith("cardio-") ? null : `${e.sessionId} ${at.toDateString()}` };
     if (e.section === "Sauna") { const s = parseTime(e.dose); return { ...base, sauna: s != null ? s / 60 : plannedMinutes(e.dose) }; }
-    if (e.section === "Cardio") return { ...base, cardio: e.stats?.seconds ? e.stats.seconds / 60 : e.minutes ?? plannedMinutes(e.dose), stats: e.stats };
+    if (e.section === "Cardio") return { ...base, cardio: e.stats?.seconds ? e.stats.seconds / 60 : e.minutes ?? plannedMinutes(e.dose), stats: e.stats, name: e.name, area: "Cardio" };
     // Warm-ups and stretches aren't working volume
     if (e.kind ? ["warmup", "cooldown"].includes(e.kind) : /^(warm-?up|cool-?down|after|mobility|stretch)$/i.test(e.section || "")) return base;
     const ex = BY_ID[e.ex] || BY_NAME[e.name];
@@ -81,10 +84,10 @@ export function buckets(range, now = new Date(), offset = 0) {
 
 export const within = (records, from, to) => records.filter((r) => r.at >= from && r.at < to);
 
-// Sets grouped by "area" or "name", biggest first.
-export function setsBy(records, key, limit = 10) {
+// Sets (or cardio minutes) per exercise, biggest first.
+export function topExercises(records, metric, limit = 10) {
   const m = new Map();
-  for (const r of records) if (r.sets) m.set(r[key], (m.get(r[key]) || 0) + r.sets);
+  for (const r of records) if (r[metric]) m.set(r.name, (m.get(r.name) || 0) + r[metric]);
   return [...m].map(([label, value]) => ({ label, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, limit);
 }
 
