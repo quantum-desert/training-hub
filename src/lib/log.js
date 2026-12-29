@@ -148,7 +148,7 @@ export function removeEvents(log, allChecks, ids) {
 // Only known fields are taken from an imported file; anything else in it is dropped.
 const TEXT = ["id", "sessionId", "session", "day", "week", "name", "dose", "section", "kind"];
 const NUMBERS = ["ex", "sets", "minutes", "done", "total"];
-function cleanEvent(e) {
+export function cleanEvent(e) {
   const out = { type: e.type, at: new Date(e.at).toISOString() };
   for (const k of TEXT) if (typeof e[k] === "string") out[k] = e[k].slice(0, 200);
   for (const k of NUMBERS) if (Number.isFinite(e[k])) out[k] = e[k];

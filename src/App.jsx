@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import WeekView from "./components/WeekView.jsx";
 import SessionView from "./components/SessionView.jsx";
 import Library from "./components/Library.jsx";
@@ -11,6 +11,8 @@ import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, askSaunaTi
 import { mmss } from "./lib/zepp.js";
 import { PasswordPage, PasswordPrompt } from "./components/Password.jsx";
 import { hasLock, isUnlocked, lockAgain } from "./lib/lock.js";
+import SyncPage from "./components/SyncPage.jsx";
+import { useSync } from "./lib/useSync.js";
 import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
@@ -53,12 +55,17 @@ export default function App({ initialRoute }) {
     return m;
   }, [sessions]);
 
-  const persist = (next) => { setStored(next); save("sessions", next); };
-  const persistChecks = (next) => { setChecksAll(next); save("checks", next); };
-  const persistLog = (next) => { setLogState(next); save("log", next); };
+  // What was last saved, up to date at once. State only catches up on the next render,
+  // which is too late for sync to compare against.
+  const saved = useRef({ sessions: stored, log, checks });
+  const persist = (next) => { saved.current = { ...saved.current, sessions: next }; setStored(next); save("sessions", next); };
+  const persistChecks = (next) => { saved.current = { ...saved.current, checks: next }; setChecksAll(next); save("checks", next); };
+  const persistLog = (next) => { saved.current = { ...saved.current, log: next }; setLogState(next); save("log", next); };
   const setActive = (id) => { setActiveState(id); save("active", id); };
   const setSauna = (s) => { setSaunaState(s); save("sauna", s); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
+
+  const sync = useSync(saved, (s) => { persist(s.sessions); persistLog(s.log); persistChecks(s.checks); }, !!waiting, [stored, log, checks]);
 
   // Wrap everything that changes the plan or the log, and exports. Theme and the A/B week are view settings.
   const guard = (fn) => (...args) => (isUnlocked() ? fn(...args) : setWaiting(() => () => fn(...args)));
@@ -95,7 +102,7 @@ export default function App({ initialRoute }) {
       if (!confirm(`Replace your current edits with ${Object.keys(data.sessions).length} session(s) from this file? Its log entries are added to yours.`)) return;
       persist(data.sessions);
       if (data.weekAB) setWeekAB(data.weekAB);
-      if (Array.isArray(data.log)) persistLog(mergeLogs(log, data.log));
+      if (Array.isArray(data.log)) persistLog(mergeLogs(load("log", []), data.log));
     } catch (e) {
       alert(`Couldn't import: ${e.message}`);
     }
@@ -223,11 +230,13 @@ export default function App({ initialRoute }) {
     );
   } else if (route === "/password") {
     body = <PasswordPage />;
+  } else if (route === "/sync") {
+    body = <SyncPage sync={sync} guard={guard} />;
   } else if (route === "/trends") {
     body = <TrendsView log={log} byId={byId} />;
   } else if (route === "/log") {
     body = (
-      <LogView log={log} byId={byId} sauna={byId[sauna?.sessionId] ? sauna : null}
+      <LogView sync={sync} log={log} byId={byId} sauna={byId[sauna?.sessionId] ? sauna : null}
         onSaunaTime={guard((e) => { const dose = askSaunaTime(e.dose); if (dose != null) persistLog(setDose(log, e.id, dose)); })}
         onSnapshot={guard((stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats)))} onRemove={guard((ids) => {
         const n = removeEvents(log, checks, ids);
@@ -252,7 +261,7 @@ export default function App({ initialRoute }) {
     body = (
       <WeekView byId={byId} weekAB={weekAB} setWeekAB={setWeekAB} stored={stored} customs={customs}
         light={light} setLight={setLight} go={go} onNew={guard(newBlank)} onExport={guard(exportEdits)} onImport={guard(importEdits)}
-        lock={hasLock() && (isUnlocked() ? "open" : "locked")} onLock={() => { lockAgain(); refresh((n) => n + 1); }} onUnlock={guard(() => refresh((n) => n + 1))} />
+        sync={sync} lock={hasLock() && (isUnlocked() ? "open" : "locked")} onLock={() => { lockAgain(); refresh((n) => n + 1); }} onUnlock={guard(() => refresh((n) => n + 1))} />
     );
   }
 
