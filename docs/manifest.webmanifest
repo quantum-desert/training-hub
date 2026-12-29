@@ -1,6 +1,6 @@
 {
-  "name": "Training Hub",
-  "short_name": "Training",
+  "name": "Engine Room",
+  "short_name": "Engine Room",
   "description": "Weekly training template, sessions, timers and exercise library.",
   "start_url": "./",
   "scope": "./",

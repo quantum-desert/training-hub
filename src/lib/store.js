@@ -51,5 +51,6 @@ export function newId(prefix = "custom") {
 }
 
 export function exportAll(state) {
+  // "training-hub" is the site's first name, kept so older backups still import
   return JSON.stringify({ app: "training-hub", version: 1, exportedAt: new Date().toISOString(), ...state }, null, 2);
 }

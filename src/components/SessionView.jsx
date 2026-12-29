@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
-import { DONE, clearChecks, isTimed, progress, remapChecks, saunaSection, tickKeys } from "../lib/log.js";
+import { DONE, clearChecks, isTimed, progress, remapChecks, saunaSection, saunaTime, tickKeys } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
 import { IntervalPlayer, Stopwatch, phasesFor } from "./Timers.jsx";
@@ -180,7 +180,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
                   {timedDone && open && <span className="badge tag-complete">✓ Done</span>}
                   {sec.rounds > 1 && <span className="badge">{sec.rounds} rounds</span>}
                 </span>
-                <span className="muted small">{sec.kind === "sauna" ? <>{sec.minutes ? `~${sec.minutes} min` : "Record your time"}{timedDone ? <> · <span className="count p-all">✓ {doseFor(sec)}</span></> : sauna && isSauna ? <> · <span className="live" />stopwatch {sauna.startedAt ? "running" : "paused"}</> : ""}</> : <>{sec.minutes} min · {open || !keys.length ? sec.items.length : <span className={`count p-${status}`} aria-label={`${ticked} of ${keys.length} done`}>{ticked}/{keys.length}</span>}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</>}</span>
+                <span className="muted small">{sec.kind === "sauna" ? <>{sec.minutes ? `~${sec.minutes} min` : "Record your time"}{timedDone ? <> · <span className="count p-all">✓ {saunaTime(doseFor(sec))}</span></> : sauna && isSauna ? <> · <span className="live" />stopwatch {sauna.startedAt ? "running" : "paused"}</> : ""}</> : <>{sec.minutes} min · {open || !keys.length ? sec.items.length : <span className={`count p-${status}`} aria-label={`${ticked} of ${keys.length} done`}>{ticked}/{keys.length}</span>}{sec.restBetweenRounds ? ` · ${sec.restBetweenRounds} between rounds` : ""}</>}</span>
                 <span className="chev">{open ? "▴" : "▾"}</span>
               </button>
               {!open && keys.length > 0 && (
@@ -215,7 +215,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
                   {timed && (sec.items.length > 0 || isSauna) && !edit && !(isSauna && sauna) && (
                     <div className="item tappable timed-tick" onClick={tickTimed}>
                       <button className={`cb ${timedDone ? "on" : ""}`} aria-pressed={timedDone} aria-label={`Mark ${sec.label} done`}>{timedDone ? "✓" : ""}</button>
-                      <div><div className="item-name">{timedDone ? "Done" : "Mark as done"}</div><div className="muted small">{sec.kind !== "sauna" ? "With or without the timer" : timedDone ? doseFor(sec) : "If you didn't time it"}</div></div>
+                      <div><div className="item-name">{timedDone ? "Done" : "Mark as done"}</div><div className="muted small">{sec.kind !== "sauna" ? "With or without the timer" : timedDone ? saunaTime(doseFor(sec)) : "If you didn't use the stopwatch"}</div></div>
                     </div>
                   )}
                   {sec.kind === "cardio" && !edit && (stats ? <ZeppStats stats={stats} /> : null)}

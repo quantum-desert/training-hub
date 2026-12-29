@@ -1,4 +1,4 @@
-# Training Hub
+# Engine Room
 
 A static site for a 3-day training week (Thursday evening, Saturday and Sunday mornings), built around:
 
@@ -12,8 +12,8 @@ A static site for a 3-day training week (Thursday evening, Saturday and Sunday m
 - **Edit** – change sets, reps, rest and notes, swap or add exercises from the library, add or reorder sections, duplicate a session or start a blank one. Edits save in your browser; export them (with your log) as JSON to move devices or to fold them into the default plan.
 - **Generate** – describe a workout ("45 min upper body, dumbbells only, no overhead") and get one built from the library, then save it as new, replace an existing workout, add it to one, or discard it. It matches keywords in the browser (no AI service, works offline) and shows what it understood. Words it doesn't know get a "Try…" suggestion, and "What you can type" lists every kind of phrase. Rules live in `src/lib/generate.js`; the list and suggestions in `src/lib/prompts.js`.
 - **Session tab** – tap Start workout (or check something off) and the workout stays one tap away until you close it. Starting again within 12 hours resumes it; later, it starts with clean checks.
-- **Log** – every workout started, every exercise you check off and every completed workout, by day. Unchecking an exercise removes its entry; "Clear checks" resets a session for next time and keeps the log. Cardio is ticked as a whole block, by hand or when its timer runs out. Every workout ends with an optional sauna card with a stopwatch; its time is logged but doesn't count toward completion. A workout counts as complete when everything is checked, or tap Finish workout to mark it complete with only what you ticked.
-- **Trends** – work per week or month (sets, reps, cardio, sauna, workouts), sets by body area or exercise, and cardio heart rate from Zepp snapshots. All worked out from the log in `src/lib/stats.js`.
+- **Log** – every workout started, every exercise you check off and every completed workout, by day. Unchecking an exercise removes its entry; "Clear checks" resets a session for next time and keeps the log. Cardio is ticked as a whole block, by hand or when its timer runs out. Every workout ends with an optional sauna card with a stopwatch; its time is logged (and can be added or changed from the log) but doesn't count toward completion. A workout counts as complete when everything is checked, or tap Finish workout to mark it complete with only what you ticked.
+- **Trends** – work per week or month (sets, reps, cardio, sauna, workouts), work by body area (push, pull, core, legs, cardio) and exercise, and cardio heart rate from Zepp snapshots. All worked out from the log in `src/lib/stats.js`.
 - **Zepp snapshots** – add a Zepp share image to a cardio block, or from the Log for cardio on its own. It is read in the browser (`src/lib/zepp.js`, Tesseract files in `public/ocr/`). Only workout numbers, the date and the activity type are kept; the image and everything else in it are discarded.
 - **Light theme** – checkbox at the top of the Week page. Follows your device until you change it.
 - **Library** – 135 exercises, filterable by type, block, equipment and flags (McGill, knee-friendly, knee or spine caution).
