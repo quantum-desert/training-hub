@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import WeekView from "./components/WeekView.jsx";
 import SessionView from "./components/SessionView.jsx";
 import Library from "./components/Library.jsx";
+import GenerateView from "./components/GenerateView.jsx";
 import LogView from "./components/LogView.jsx";
+import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
 import { WORKOUT, canResume, clearChecks, mergeLogs, removeEvents, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
 import { useTheme } from "./lib/theme.js";
@@ -26,6 +28,7 @@ export default function App({ initialRoute }) {
   const [checks, setChecksAll] = useState(() => load("checks", {}));
   const [log, setLogState] = useState(() => load("log", []));
   const [activeId, setActiveState] = useState(() => load("active", null)); // session of the workout in progress
+  const [draft, setDraft] = useState({ prompt: "", result: null }); // Generate page, kept while the app is open
   const [light, setLight] = useTheme();
   const [weekAB, setWeekABState] = useState(() => load("weekAB", "A"));
 
@@ -142,6 +145,20 @@ export default function App({ initialRoute }) {
         <div className="toolbar"><a className="btn primary" href="#/">Go to the week</a></div>
       </header>
     );
+  } else if (route === "/generate") {
+    const saveGenerated = (s) => { saveSession(s); setDraft({ prompt: "", result: null }); go(`/s/${s.id}`); };
+    body = (
+      <GenerateView
+        draft={draft} setDraft={setDraft} sessions={sessions} active={active}
+        onNew={() => saveGenerated({ day: "Custom", slot: "Generated", ...draft.result.session, id: newId() })}
+        onReplace={(t) => {
+          if (!confirm(`Replace the contents of "${t.title}" with this workout?${DEFAULTS_BY_ID[t.id] ? " You can go back with Reset to default." : " This can't be undone."}`)) return;
+          persistChecks({ ...checks, [t.id]: clearChecks(checks[t.id] || {}) });
+          saveGenerated({ ...t, ...draft.result.session });
+        }}
+        onAdd={(t) => saveGenerated(appendTo(t, draft.result, newId))}
+      />
+    );
   } else if (route === "/log") {
     body = (
       <LogView log={log} byId={byId} onRemove={(ids) => {
@@ -170,12 +187,13 @@ export default function App({ initialRoute }) {
     );
   }
 
-  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route === "/session" || (viewing && viewing.id === active?.id) ? "s" : "week";
+  const tab = route === "/library" ? "lib" : route === "/log" ? "log" : route === "/generate" ? "gen" : route === "/session" || (viewing && viewing.id === active?.id) ? "s" : "week";
   return (
     <>
       <nav className="nav">
         <a href="#/" className={tab === "week" ? "on" : ""}>Week</a>
         <a href="#/library" className={tab === "lib" ? "on" : ""}>Library</a>
+        <a href="#/generate" className={tab === "gen" ? "on" : ""}>Generate</a>
         <a href="#/log" className={tab === "log" ? "on" : ""}>Log</a>
         <a href="#/session" className={`${tab === "s" ? "on" : ""} ${active ? "" : "none"}`}>
           {active ? <><span className="live" />Session</> : "No session"}
