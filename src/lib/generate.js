@@ -63,7 +63,7 @@ const ALIASES = [
   [/\b(trap|hex) bar( deadlifts?)?\b/, 83], [/\bdeadlifts?\b/, 83], [/\b(rdls?|romanian deadlifts?)\b/, 84],
   [/\bfront squats?\b/, 20], [/\bback squats?\b/, 21], [/\bgoblet squats?\b/, 116], [/\bsquats?\b/, 20],
   [/\b(pull|chin)[ -]?ups?\b/, 122], [/\bpush[ -]?ups?\b/, 8], [/\b(lat )?pull[ -]?downs?\b/, 70],
-  [/\bincline( bench)?( press)?\b/, 5], [/\b(bench|chest) press\b|\bbench\b/, 6], [/\b(overhead|shoulder) press\b|\bohp\b/, 92],
+  [/\bincline( bench)?( press)?\b/, 5], [/\b(bench|chest|dumbbell|db) press\b|\bbench\b/, 6], [/\b(overhead|shoulder) press\b|\bohp\b/, 92],
   [/\bpush press\b/, 7], [/\bdips?\b/, 94], [/\blunges?\b/, 87], [/\bstep[ -]?ups?\b/, 114], [/\bplanks?\b/, 43],
   [/\bfarmer'?s? (carry|carries|walks?)\b/, 121], [/\bsuitcase (carry|carries)\b/, 105], [/\bface pulls?\b/, 74],
   [/\bcurls?\b/, 53], [/\blateral raises?\b/, 101], [/\bdead ?hangs?\b/, 61], [/\bbear crawls?\b/, 123], [/\bsled push(es)?\b/, 124],
@@ -154,24 +154,29 @@ export function parsePrompt(prompt) {
   spec.named = [...new Set(spec.named)];
 
   // Cardio
-  const hard = take(/\b(4 ?x ?4|vo2( ?max)?|norwegian)( intervals?)?\b/) ? "4x4"
-    : take(/\b(threshold|tempo|zone ?3)( intervals?)?\b/) ? "threshold"
-    : take(/\b(intervals?|hiit|sprints?)\b/) ? "intervals" : null;
+  const HARD = [/\b(4 ?x ?4|vo2( ?max)?|norwegian)( intervals?)?\b/, /\b(threshold|tempo|zone ?3)( intervals?)?\b/, /\b(intervals?|hiit|sprints?)\b/];
+  const EASY = /\b(zone ?2|z2|easy cardio|cardio|aerobic)\b/;
+  const STYLE = [/\b(mobility|stretch(ing|es)?|recovery|flexibility|yoga)\b/, /\b(circuits?|amrap|metcon)\b/, /\b(strength|heavy|strong)\b/, /\b(hypertrophy|muscle|pump|size|volume)\b/];
+  const hard = take(HARD[0]) ? "4x4"
+    : take(HARD[1]) ? "threshold"
+    : take(HARD[2]) ? "intervals" : null;
   const modes = CARDIO.filter(([, re]) => take(re));
-  const easy = take(/\b(zone ?2|z2|easy cardio|cardio|aerobic)\b/);
+  const easy = take(EASY);
   if (hard || modes.length || easy || spec.cardioMinutes) spec.cardio = { hard, modes };
   if (take(/\bsauna\b/)) spec.sauna = true;
 
   // Style
-  if (take(/\b(mobility|stretch(ing|es)?|recovery|flexibility|yoga)\b/)) spec.style = "mobility";
-  else if (take(/\b(circuits?|amrap|metcon)\b/)) spec.style = "circuit";
-  if (take(/\b(strength|heavy|strong)\b/) && !spec.style) spec.style = "strength";
-  if (take(/\b(hypertrophy|muscle|pump|size|volume)\b/) && !spec.style) spec.style = "hypertrophy";
+  if (take(STYLE[0])) spec.style = "mobility";
+  else if (take(STYLE[1])) spec.style = "circuit";
+  if (take(STYLE[2]) && !spec.style) spec.style = "strength";
+  if (take(STYLE[3]) && !spec.style) spec.style = "hypertrophy";
 
   for (const [name, re] of EQUIP) if (take(re)) (spec.equipment ||= new Set(["bodyweight"])).add(name);
   for (const [label, re, groups] of FOCUS) if (take(re)) { spec.focus.push(label); spec.groups.push(...groups); }
   if (take(/\bknees?\b/)) { spec.knee = true; spec.kneeCare = true; }
 
+  // A repeated or overridden keyword was still understood
+  for (const re of [...HARD, EASY, ...STYLE, /\bsauna\b/, ...[ALIASES, EQUIP, CARDIO, FOCUS].flatMap((t) => t.map((r) => r.find((x) => x instanceof RegExp)))]) text = text.replace(new RegExp(re, "g"), " ; ");
   spec.ignored.push(...words(text).filter((w) => w.length > 2 && !STOP.has(w)));
   spec.ignored = [...new Set(spec.ignored)];
   return spec;
