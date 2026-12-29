@@ -39,6 +39,15 @@ npm run build    # rebuilds docs/
 
 Commit `docs/` after building. GitHub Pages can serve **`main` / `/docs`** (direct) or **`main` / (root)**, where `index.html` forwards to `docs/`.
 
+## Edit password
+
+Viewing is public. When a password is set, anything that changes the plan or the log asks for it once, then stays unlocked until the page is closed.
+
+- **Set or change:** open `#/password`, choose a password, and put the code it makes in `src/data/lock.js`. Then build and deploy.
+- **Forgot it:** set `LOCK` back to `null` in `src/data/lock.js`, build and deploy. Only someone who can push to this repository can do that.
+
+It keeps other people from casually changing things in your browser. It isn't encryption, and the published site can only be changed through GitHub either way.
+
 ## Privacy
 
 This repository and its site are public. Everything you record (log, heart rate, edits) stays in your browser's storage and is never uploaded.

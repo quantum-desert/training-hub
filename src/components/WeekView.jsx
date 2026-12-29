@@ -23,7 +23,7 @@ function SessionCard({ s, slot, onOpen, edited }) {
   );
 }
 
-export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport }) {
+export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, light, setLight, go, onNew, onExport, onImport, lock, onLock, onUnlock }) {
   const fileRef = useRef(null);
   const resolve = (ref) => byId[typeof ref === "string" ? ref : ref[weekAB]];
   const planned = WEEK.filter((d) => d.type === "session").map((d) => resolve(d.session));
@@ -133,6 +133,11 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
           <button className="btn sm ghost" onClick={() => onExport(false)}>Export plan only</button>
           <button className="btn sm ghost" onClick={() => fileRef.current?.click()}>Import</button>
           <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ""; }} />
+        </div>
+        <div className="toolbar small">
+          <span className="muted">{lock === "locked" ? "Edits are locked." : lock === "open" ? "Edits are unlocked until you close this page." : "No edit password is set."}</span>
+          {lock && <button className="btn sm ghost" onClick={lock === "locked" ? onUnlock : onLock}>{lock === "locked" ? "Unlock" : "Lock now"}</button>}
+          <a className="btn sm ghost" href="#/password">{lock ? "Change password" : "Set password"}</a>
         </div>
       </section>
       <footer className="muted small foot">Default plan: {Object.keys(DEFAULTS_BY_ID).length} sessions.</footer>

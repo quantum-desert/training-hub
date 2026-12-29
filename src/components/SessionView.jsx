@@ -76,7 +76,7 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn, guard }) {
   const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => {
@@ -141,7 +141,7 @@ export default function SessionView({ session, onSave, onReset, customized, user
         <div className="toolbar">
           {completion && <span className="tag tag-complete">✓ Completed{completion.done < completion.total ? ` · ${completion.done} of ${completion.total}` : ""}</span>}
           {completion?.manual && resumable && <button className="btn sm ghost" onClick={() => onToggle()}>Undo complete</button>}
-          <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => setEdit(!edit)}>{edit ? "Done editing" : "Edit"}</button>
+          <button className={`btn sm ${edit ? "primary" : ""}`} onClick={() => (edit ? setEdit(false) : guard(() => setEdit(true))())}>{edit ? "Done editing" : "Edit"}</button>
           <button className="btn sm ghost" onClick={onDuplicate}>Duplicate</button>
           {doneCount > 0 && <button className="btn sm ghost" title="Your log is kept" onClick={() => setChecks(clearChecks(checks))}>Clear checks</button>}
           {customized && !userMade && <button className="btn sm ghost" onClick={() => { if (confirm("Reset this session to the default plan?")) onReset(); }}>Reset to default</button>}

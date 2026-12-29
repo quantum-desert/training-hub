@@ -384,3 +384,11 @@ a.btn { text-decoration: none; }
 .trends th, .trends td { padding: 6px 8px; border-top: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap; }
 .trends th:first-child { text-align: left; }
 .trends thead th { color: var(--ink-2); border-top: 0; }
+
+/* edit password */
+.ask { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 20px; width: min(360px, calc(100vw - 32px)); }
+.ask::backdrop { background: rgb(0 0 0 / 0.5); }
+.ask input, .pw-form input { font-size: 16px; min-height: 44px; }
+.pw-form label { display: block; font-size: 12px; margin-bottom: 12px; }
+.pw-code { display: block; padding: 10px; margin: 8px 0; border: 1px solid var(--line); border-radius: 4px; overflow-wrap: anywhere; user-select: all; }
+a.btn { color: var(--ink); text-decoration: none; } a.btn.primary { color: var(--accent-ink); }

@@ -9,6 +9,8 @@ import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
 import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, removeEvents, saunaSection, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
 import { mmss } from "./lib/zepp.js";
+import { PasswordPage, PasswordPrompt } from "./components/Password.jsx";
+import { hasLock, isUnlocked, lockAgain } from "./lib/lock.js";
 import { useTheme } from "./lib/theme.js";
 import { DEFAULTS_BY_ID, clone, exportAll, load, mergeSessions, newId, save } from "./lib/store.js";
 
@@ -33,6 +35,8 @@ export default function App({ initialRoute }) {
   const [sauna, setSaunaState] = useState(() => load("sauna", null)); // stopwatch: { sessionId, startedAt | null, banked } in ms
   const [draft, setDraft] = useState({ prompt: "", result: null }); // Generate page, kept while the app is open
   const [light, setLight] = useTheme();
+  const [waiting, setWaiting] = useState(null); // edit held back until the password is entered
+  const [, refresh] = useState(0);
   const [weekAB, setWeekABState] = useState(() => load("weekAB", "A"));
 
   const sessions = useMemo(() => mergeSessions(stored), [stored]);
@@ -55,6 +59,9 @@ export default function App({ initialRoute }) {
   const setActive = (id) => { setActiveState(id); save("active", id); };
   const setSauna = (s) => { setSaunaState(s); save("sauna", s); };
   const setWeekAB = (w) => { setWeekABState(w); save("weekAB", w); };
+
+  // Wrap everything that changes the plan or the log. Theme and the A/B week are view settings.
+  const guard = (fn) => (...args) => (isUnlocked() ? fn(...args) : setWaiting(() => () => fn(...args)));
 
   const saveSession = (s) => persist({ ...stored, [s.id]: s });
   const resetSession = (id) => { const n = { ...stored }; delete n[id]; persist(n); persistChecks({ ...checks, [id]: clearChecks(checks[id] || {}) }); };
@@ -144,21 +151,22 @@ export default function App({ initialRoute }) {
         session={s}
         customized={!!stored[s.id]}
         userMade={!DEFAULTS_BY_ID[s.id]}
-        onSave={saveSession}
-        onReset={() => resetSession(s.id)}
-        onDuplicate={() => duplicate(s)}
-        onDelete={() => { resetSession(s.id); if (isActive) setActive(null); if (sauna?.sessionId === s.id) setSauna(null); go("/"); }}
+        guard={guard}
+        onSave={guard(saveSession)}
+        onReset={guard(() => resetSession(s.id))}
+        onDuplicate={guard(() => duplicate(s))}
+        onDelete={guard(() => { resetSession(s.id); if (isActive) setActive(null); if (sauna?.sessionId === s.id) setSauna(null); go("/"); })}
         checks={ck}
         startedAt={isActive ? startEvent(log, ck)?.at : undefined}
         active={isActive}
         resumable={canResume(log, ck)}
-        onStart={() => {
+        onStart={guard(() => {
           if (!okToSwitch(s)) return;
           commit(begin(s));
-        }}
-        onClose={() => { commit(stopSauna({ log, checks })); setActive(null); }}
+        })}
+        onClose={guard(() => { commit(stopSauna({ log, checks })); setActive(null); })}
         sauna={sauna?.sessionId === s.id ? sauna : null}
-        onSauna={(action) => {
+        onSauna={guard((action) => {
           if (action === "stop") return commit(stopSauna({ log, checks }));
           if (action === "pause") return setSauna({ ...sauna, startedAt: null, banked: sauna.banked + Date.now() - sauna.startedAt });
           if (!isActive) {
@@ -166,19 +174,19 @@ export default function App({ initialRoute }) {
             commit(begin(s));
           }
           setSauna({ sessionId: s.id, startedAt: Date.now(), banked: sauna?.sessionId === s.id ? sauna.banked : 0 });
-        }}
+        })}
         doseFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.dose}
-        setChecks={(c) => persistChecks({ ...checks, [s.id]: c })}
+        setChecks={guard((c) => persistChecks({ ...checks, [s.id]: c }))}
         completion={log.find((e) => e.id === ck[WORKOUT])}
-        onToggle={(sec, index) => commit(toggle(sec, index))}
+        onToggle={guard((sec, index) => commit(toggle(sec, index)))}
         statsFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.stats}
-        onStats={(sec, stats) => {
+        onStats={guard((sec, stats) => {
           const id = ck[`${sec.id}:${DONE}`];
           if (!okToAdd(stats, id)) return;
           if (id) persistLog(setStats(log, id, stats));
           else commit(toggle(sec, DONE, stats)); // a snapshot means it was done
-        }}
-        onFinish={() => { commit(stopSauna(toggle())); setActive(null); go("/log"); }}
+        })}
+        onFinish={guard(() => { commit(stopSauna(toggle())); setActive(null); go("/log"); })}
         usedIn={usedIn}
       />
     );
@@ -196,26 +204,28 @@ export default function App({ initialRoute }) {
     body = (
       <GenerateView
         draft={draft} setDraft={setDraft} sessions={sessions} active={active}
-        onNew={() => saveGenerated({ day: "Custom", slot: "Generated", ...draft.result.session, id: newId() })}
-        onReplace={(t) => {
+        onNew={guard(() => saveGenerated({ day: "Custom", slot: "Generated", ...draft.result.session, id: newId() }))}
+        onReplace={guard((t) => {
           if (!confirm(`Replace the contents of "${t.title}" with this workout?${DEFAULTS_BY_ID[t.id] ? " You can go back with Reset to default." : " This can't be undone."}`)) return;
           persistChecks({ ...checks, [t.id]: clearChecks(checks[t.id] || {}) });
           saveGenerated({ ...t, ...draft.result.session });
-        }}
-        onAdd={(t) => saveGenerated(appendTo(t, draft.result, newId))}
+        })}
+        onAdd={guard((t) => saveGenerated(appendTo(t, draft.result, newId)))}
       />
     );
+  } else if (route === "/password") {
+    body = <PasswordPage />;
   } else if (route === "/trends") {
     body = <TrendsView log={log} byId={byId} />;
   } else if (route === "/log") {
     body = (
-      <LogView log={log} byId={byId} onSnapshot={(stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats))} onRemove={(ids) => {
+      <LogView log={log} byId={byId} onSnapshot={guard((stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats)))} onRemove={guard((ids) => {
         const n = removeEvents(log, checks, ids);
         // Removing the open workout's start discards that workout.
         if (active && ids.includes(startEvent(log, checks[active.id] || {})?.id)) { setActive(null); if (sauna?.sessionId === active.id) setSauna(null); }
         persistLog(n.log);
         persistChecks(n.checks);
-      }} />
+      })} />
     );
   } else if (route === "/library") {
     body = (
@@ -231,7 +241,8 @@ export default function App({ initialRoute }) {
   } else {
     body = (
       <WeekView byId={byId} weekAB={weekAB} setWeekAB={setWeekAB} stored={stored} customs={customs}
-        light={light} setLight={setLight} go={go} onNew={newBlank} onExport={exportEdits} onImport={importEdits} />
+        light={light} setLight={setLight} go={go} onNew={guard(newBlank)} onExport={exportEdits} onImport={guard(importEdits)}
+        lock={hasLock() && (isUnlocked() ? "open" : "locked")} onLock={() => { lockAgain(); refresh((n) => n + 1); }} onUnlock={guard(() => refresh((n) => n + 1))} />
     );
   }
 
@@ -250,6 +261,7 @@ export default function App({ initialRoute }) {
       </nav>
       <main>{body}</main>
       {(active || viewing) && <RestTimer />}
+      {waiting && <PasswordPrompt onCancel={() => setWaiting(null)} onOpen={() => { setWaiting(null); waiting(); }} />}
     </>
   );
 }
