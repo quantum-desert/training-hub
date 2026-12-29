@@ -4,6 +4,7 @@ node_modules/
 
 # Personal data: this repository is public
 training-hub-*.json
+engine-room-*.json
 *.jpg
 *.jpeg
 *.heic

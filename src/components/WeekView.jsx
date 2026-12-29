@@ -2,6 +2,16 @@ import { useRef } from "react";
 import { GOALS, PRINCIPLES, WEEK } from "../data/plan.js";
 import { DEFAULTS_BY_ID, sessionCardio, sessionMinutes } from "../lib/store.js";
 
+// The same mark is in app/index.html (tab icon) and the PNG icons in public/.
+const Logo = () => (
+  <svg className="logo" viewBox="0 0 96 96" aria-hidden="true">
+    <rect width="96" height="96" rx="20" />
+    <path d="M23 68A29 29 0 1 1 73 68" />
+    <path className="needle" d="M48 54L63 39" />
+    <circle cx="48" cy="54" r="5" />
+  </svg>
+);
+
 function SessionCard({ s, slot, onOpen, edited }) {
   const c = sessionCardio(s);
   return (
@@ -42,7 +52,7 @@ export default function WeekView({ byId, weekAB, setWeekAB, stored, customs, lig
           <div className="eyebrow"><span className="pulse" />Weekly template</div>
           <label className="check"><input type="checkbox" checked={light} onChange={(e) => setLight(e.target.checked)} />Light theme</label>
         </div>
-        <h1>Training Hub</h1>
+        <h1 className="brand"><Logo />Engine Room</h1>
         <ul className="goals">
           {GOALS.map((g) => <li key={g.rank}><span className="k">{g.rank}</span>{g.text}</li>)}
         </ul>

@@ -1,6 +1,6 @@
 // Offline support for gym use with poor signal.
 // Pages: network first, fall back to cache. Hashed assets, fonts included: cache first.
-const CACHE = "training-hub-v1";
+const CACHE = "engine-room-v1";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png"];
 
 self.addEventListener("install", (e) => {

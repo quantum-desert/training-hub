@@ -84,14 +84,14 @@ export default function App({ initialRoute }) {
     const blob = new Blob([exportAll({ sessions: stored, weekAB, ...(withLog && { log }) })], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `training-hub-${withLog ? "PRIVATE-backup" : "plan"}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `engine-room-${withLog ? "PRIVATE-backup" : "plan"}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const importEdits = async (file) => {
     try {
       const data = JSON.parse(await file.text());
-      if (data.app !== "training-hub" || typeof data.sessions !== "object") throw new Error("Not a Training Hub export");
+      if (data.app !== "training-hub" || typeof data.sessions !== "object") throw new Error("Not an Engine Room export");
       if (!confirm(`Replace your current edits with ${Object.keys(data.sessions).length} session(s) from this file? Its log entries are added to yours.`)) return;
       persist(data.sessions);
       if (data.weekAB) setWeekAB(data.weekAB);

@@ -395,3 +395,9 @@ a.btn { color: var(--ink); text-decoration: none; } a.btn.primary { color: var(-
 
 .trends h3 { font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); margin: 14px 0 4px; }
 .log-items .sauna-time { align-self: flex-start; margin-top: 6px; }
+
+.brand { display: flex; align-items: center; gap: 0.25em; }
+.logo { width: 0.95em; height: 0.95em; flex: none; fill: none; stroke: #f8fafc; stroke-width: 6; stroke-linecap: round; }
+.logo rect { fill: #1e293b; stroke: none; }
+.logo .needle { stroke: #4ade80; }
+.logo circle { fill: #4ade80; stroke: none; }

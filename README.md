@@ -1,4 +1,4 @@
-# Training Hub
+# Engine Room
 
 A static site for a 3-day training week (Thursday evening, Saturday and Sunday mornings), built around:
 
