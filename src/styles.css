@@ -403,3 +403,7 @@ a.btn { color: var(--ink); text-decoration: none; } a.btn.primary { color: var(-
 .logo circle { fill: #4ade80; stroke: none; }
 
 .steps { padding-left: 20px; margin: 0 0 16px; line-height: 1.6; } .steps li { margin-bottom: 8px; }
+
+.weight { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: default; }
+.weight input { width: 92px; font-size: 16px; min-height: 40px; }
+.weight select { width: auto; font-size: 16px; min-height: 40px; }

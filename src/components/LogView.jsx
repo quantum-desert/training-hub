@@ -1,11 +1,12 @@
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
+import { takesWeight, weightText } from "../lib/weight.js";
 import { syncText } from "./SyncPage.jsx";
 import { groupByDay, saunaTime } from "../lib/log.js";
 
 const time = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const date = (d) => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 
-export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaunaTime, sync }) {
+export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaunaTime, onWeight, sync }) {
   // Recently logged cardio with no snapshot yet
   const targets = log.filter((e) => e.type === "exercise" && e.section === "Cardio" && !e.stats).slice(-20).reverse()
     .map((e) => ({ id: e.id, day: new Date(e.at).toDateString(), label: `${e.name} · ${e.session}, ${new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}` }));
@@ -53,7 +54,11 @@ export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaun
                         <span>{e.name}{e.dose && `: ${saunaTime(e.dose)}`}
                           <button className="btn xs ghost sauna-time" onClick={() => onSaunaTime(e)}>{e.dose ? "Edit time" : "Add time"}</button>
                         </span>
-                      ) : <span>{e.name}<span className="muted small">{[e.section, e.dose].filter(Boolean).join(" · ")}</span></span>}
+                      ) : (
+                        <span>{e.name}{e.weight && `: ${weightText(e)}`}<span className="muted small">{[e.section, e.dose].filter(Boolean).join(" · ")}</span>
+                          {(e.weight || takesWeight(e)) && <button className="btn xs ghost sauna-time" aria-label={`${e.weight ? "Edit" : "Add"} weight for ${e.name}`} onClick={() => onWeight(e)}>{e.weight ? "Edit weight" : "Add weight"}</button>}
+                        </span>
+                      )}
                       <time className="muted small" dateTime={e.at}>{time(e.at)}</time>
                       {e.stats && <ZeppStats stats={e.stats} />}
                     </li>

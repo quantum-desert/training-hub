@@ -1,6 +1,7 @@
 // Workout log. Events are snapshots, so later plan edits never rewrite history:
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
-// "exercise" events also hold `ex`, `kind`, `sets` and `minutes` for the Trends page (see stats.js).
+// "exercise" events also hold `ex`, `kind`, `sets` and `minutes` for the Trends page (see stats.js),
+// and heavy lifts can hold `weight` and `unit` (see weight.js).
 // "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js).
 // "workout" events also hold `done` and `total` exercise counts, and `manual` when
 // the workout was marked complete by hand rather than by ticking everything.
@@ -8,6 +9,7 @@
 // created, so unchecking removes exactly that event. (Checks saved before the
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
+import { cleanWeight } from "./weight.js";
 import { cleanStats, mmss, parseTime } from "./zepp.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
@@ -153,6 +155,7 @@ export function cleanEvent(e) {
   for (const k of TEXT) if (typeof e[k] === "string") out[k] = e[k].slice(0, 200);
   for (const k of NUMBERS) if (Number.isFinite(e[k])) out[k] = e[k];
   if (e.manual === true) out.manual = true;
+  Object.assign(out, cleanWeight(e));
   if (e.stats && typeof e.stats === "object") out.stats = cleanStats(e.stats);
   return out;
 }

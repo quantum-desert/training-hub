@@ -8,6 +8,7 @@ import TrendsView from "./components/TrendsView.jsx";
 import { appendTo } from "./lib/generate.js";
 import { RestTimer } from "./components/Timers.jsx";
 import { DONE, WORKOUT, addCardio, canResume, clearChecks, mergeLogs, askSaunaTime, removeEvents, saunaSection, setDose, setStats, startEvent, startWorkout, toggleCheck } from "./lib/log.js";
+import { lastWeight, parseWeight, setWeight, weightText } from "./lib/weight.js";
 import { mmss } from "./lib/zepp.js";
 import { PasswordPage, PasswordPrompt } from "./components/Password.jsx";
 import { hasLock, isUnlocked, lockAgain } from "./lib/lock.js";
@@ -183,6 +184,9 @@ export default function App({ initialRoute }) {
           setSauna({ sessionId: s.id, startedAt: Date.now(), banked: sauna?.sessionId === s.id ? sauna.banked : 0 });
         })}
         doseFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.dose}
+        entryFor={(sec, index) => log.find((e) => e.id === ck[`${sec.id}:${index}`])}
+        lastFor={(ex, id) => lastWeight(log, ex, id)}
+        onWeight={guard((id, w) => persistLog(setWeight(log, id, w)))}
         setChecks={guard((c) => persistChecks({ ...checks, [s.id]: c }))}
         completion={log.find((e) => e.id === ck[WORKOUT])}
         onToggle={guard((sec, index) => {
@@ -237,6 +241,12 @@ export default function App({ initialRoute }) {
   } else if (route === "/log") {
     body = (
       <LogView sync={sync} log={log} byId={byId} sauna={byId[sauna?.sessionId] ? sauna : null}
+        onWeight={guard((e) => {
+          const text = prompt(`Weight for ${e.name}, like 185 lb or 80 kg. Leave empty for none.`, weightText(e));
+          const w = text == null ? null : parseWeight(text, load("unit", "lb"));
+          if (w) persistLog(setWeight(log, e.id, w));
+          else if (text != null) alert("That isn't a weight. Use a number, like 185 or 80 kg.");
+        })}
         onSaunaTime={guard((e) => { const dose = askSaunaTime(e.dose); if (dose != null) persistLog(setDose(log, e.id, dose)); })}
         onSnapshot={guard((stats, id) => okToAdd(stats, id) && persistLog(id ? setStats(log, id, stats) : addCardio(log, stats)))} onRemove={guard((ids) => {
         const n = removeEvents(log, checks, ids);

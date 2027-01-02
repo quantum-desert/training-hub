@@ -3,6 +3,8 @@ import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js"
 import { DONE, clearChecks, isTimed, progress, remapChecks, saunaSection, saunaTime, tickKeys } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
+import WeightField from "./WeightField.jsx";
+import { takesWeight } from "../lib/weight.js";
 import { IntervalPlayer, Stopwatch, phasesFor } from "./Timers.jsx";
 
 const KIND_BADGE = {
@@ -27,7 +29,7 @@ function restText(r) {
   return `↺ ${r} rest`;
 }
 
-function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, timed }) {
+function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, timed, weight }) {
   const ex = EX_BY_ID[it.ex];
   const name = it.name || ex?.name || "Custom exercise";
   const note = it.note || (!it.ex ? "" : stripDose(ex?.note));
@@ -72,11 +74,12 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
         {ex?.caution && <div className="caution small">{ex.caution}</div>}
         {it.alt && <div className="alt"><span className="eyebrow">Optional swap</span> {it.alt}</div>}
       </div>
+      {weight}
     </li>
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn, guard }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn, guard, entryFor, lastFor, onWeight }) {
   const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => {
@@ -232,7 +235,9 @@ export default function SessionView({ session, onSave, onReset, customized, user
                           timed={timed}
                           edit={edit}
                           done={!!checks[key]}
-                          onToggle={timed ? null : () => onToggle(sec, ii)}
+                          onToggle={timed ? null : () => { if (!entryFor(sec, ii)?.weight || confirm("Untick this and remove its weight?")) onToggle(sec, ii); }}
+                          weight={!timed && takesWeight({ ex: it.ex, dose: it.detail, kind: sec.kind })
+                            ? <WeightField name={it.name || EX_BY_ID[it.ex]?.name} ex={it.ex} entry={entryFor(sec, ii)} last={lastFor(it.ex, entryFor(sec, ii)?.id)} onSave={(w) => onWeight(entryFor(sec, ii).id, w)} guard={guard} /> : null}
                           onEdit={(patch) => update((s) => { Object.assign(s.sections[si].items[ii], patch); })}
                           onSwap={() => setPicker({ si, ii, block: EX_BY_ID[it.ex]?.block || "all" })}
                           onRemove={() => reorder(si, sec.items.map((_, i) => i).filter((i) => i !== ii), (items) => { items.splice(ii, 1); })}
