@@ -230,6 +230,70 @@ const SESSIONS = [
     ],
   },
 
+  {
+    id: "trap-db",
+    day: "Saturday option",
+    slot: "Replaces Week B",
+    title: "Trap Bar + Dumbbells + Pulldowns",
+    focus: "Posterior chain · Carry · Push · Pull · Zone 2",
+    equipment: "Trap bar · DBs · Incline bench · Sled · Band · Lat pulldown with power grip bar · Erg",
+    coachNote:
+      "Week B's warm-up, trap bar, functional circuit, core and row, with a dumbbell circuit and pulldowns in place of the squat and knee work. Pick dumbbells that leave 2–3 good reps in reserve, since Thursday and Sunday train the upper body too. Running long? Cut the dumbbell circuit to 2 rounds, then skip the pulldowns.",
+    sections: [
+      {
+        id: "warmup", label: "Warm-up", minutes: 7, kind: "warmup",
+        items: [
+          { ex: 46, detail: "2 min" },
+          { ex: 111, sets: "1", detail: "15 R / 25 L" },
+          { ex: 62, sets: "2", detail: "12 reps", rest: "15s" },
+          { ex: 65, sets: "1", detail: "12 reps" },
+        ],
+      },
+      {
+        id: "anchor", label: "Trap Bar Deadlift", minutes: 14, kind: "anchor",
+        items: [
+          { ex: 83, sets: "2–3", detail: "5 → 3 → 2 ramp", rest: "60s" },
+          { ex: 83, sets: "4", detail: "5 reps @ RPE 7", rest: "2 min", note: "High handles, brace, reset at the floor every rep. Log the weight." },
+        ],
+      },
+      {
+        id: "circuit", label: "Functional Circuit", minutes: 10, kind: "circuit", rounds: 3, restBetweenRounds: "60s",
+        callout: "Move straight through, rest after the last. Steady pace.",
+        items: [
+          { ex: 124, detail: "20 m", alt: "No sled: 10 fast Low-Box Step-Ups per side." },
+          { ex: 121, detail: "40 m" },
+          { ex: 113, detail: "10 left / 6 right" },
+          { ex: 123, detail: "15 m forward + back" },
+        ],
+      },
+      {
+        id: "db", label: "Dumbbell Circuit", minutes: 12, kind: "circuit", rounds: 3, restBetweenRounds: "60s",
+        callout: "Palms face in on every lift, so the wrists stay neutral. One pair of dumbbells for the press and row, a light pair for the rest.",
+        items: [
+          { ex: 35, detail: "10 reps" },
+          { ex: 77, detail: "10 reps", note: "Palms facing each other, 1-sec pause at the top." },
+          { ex: 101, detail: "12 reps", note: "Light. Lead with the elbows, stop at shoulder height." },
+          { ex: 55, detail: "10 / side", note: "Alternate arms, no swinging." },
+        ],
+      },
+      {
+        id: "pulldown", label: "Power Grip Pulldown", minutes: 7, kind: "standard",
+        items: [
+          { ex: 70, sets: "3", detail: "10 reps", rest: "60s", note: "Use the power grip bar with palms facing each other and wrists straight. Drive the elbows down, full stretch at the top. No bar free: any neutral-grip handle." },
+        ],
+      },
+      MCGILL(),
+      {
+        id: "cardio", label: "Zone 2 — Erg", minutes: 25, kind: "cardio", cardio: { z2: 21, hard: 0 },
+        items: [
+          { ex: 125, detail: "2 min easy", seconds: 120, zone: "easy" },
+          { ex: 125, detail: "21 min Zone 2", seconds: 1260, zone: "z2", note: "Rate 18–22, HR ~120–140." },
+          { ex: 125, detail: "2 min easy", seconds: 120, zone: "easy" },
+        ],
+      },
+    ],
+  },
+
   // ───────────────────────────────── SUNDAY ─────────────────────────────────
   {
     id: "sun-engine",
