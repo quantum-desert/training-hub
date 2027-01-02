@@ -184,6 +184,11 @@ export default function App({ initialRoute }) {
           setSauna({ sessionId: s.id, startedAt: Date.now(), banked: sauna?.sessionId === s.id ? sauna.banked : 0 });
         })}
         doseFor={(sec) => log.find((e) => e.id === ck[`${sec.id}:${DONE}`])?.dose}
+        strength={startEvent(log, ck)?.stats}
+        onStrength={guard((stats) => {
+          const id = startEvent(log, ck)?.id;
+          if (id && (!stats || okToAdd(stats, id))) persistLog(setStats(log, id, stats));
+        })}
         entryFor={(sec, index) => log.find((e) => e.id === ck[`${sec.id}:${index}`])}
         lastFor={(ex, id) => lastWeight(log, ex, id)}
         onWeight={guard((id, w) => persistLog(setWeight(log, id, w)))}

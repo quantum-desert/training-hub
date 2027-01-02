@@ -407,3 +407,6 @@ a.btn { color: var(--ink); text-decoration: none; } a.btn.primary { color: var(-
 .weight { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: default; }
 .weight input { width: 92px; font-size: 16px; min-height: 40px; }
 .weight select { width: auto; font-size: 16px; min-height: 40px; }
+
+.log-strength { margin-top: 10px; }
+.strength-zepp { margin-top: 20px; }

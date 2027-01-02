@@ -42,6 +42,7 @@ export function toRecords(log, sessionsById) {
     const base = { at, sets: 0, reps: 0, cardio: 0, sauna: 0, workout: e.sessionId.startsWith("cardio-") ? null : `${e.sessionId} ${at.toDateString()}` };
     if (e.section === "Sauna") { const s = parseTime(e.dose); return { ...base, sauna: s != null ? s / 60 : plannedMinutes(e.dose) }; }
     if (e.section === "Cardio") return { ...base, cardio: e.stats?.seconds ? e.stats.seconds / 60 : e.minutes ?? plannedMinutes(e.dose), stats: e.stats, name: e.name, area: "Cardio" };
+    if (e.stats) return base; // a strength snapshot on its own says nothing about sets
     // Warm-ups and stretches aren't working volume
     if (e.kind ? ["warmup", "cooldown"].includes(e.kind) : /^(warm-?up|cool-?down|after|mobility|stretch)$/i.test(e.section || "")) return base;
     const ex = BY_ID[e.ex] || BY_NAME[e.name];

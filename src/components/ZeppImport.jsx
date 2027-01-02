@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FIELDS, SPORTS, cleanStats, mmss, parseTime, readZepp } from "../lib/zepp.js";
+import { FIELDS, SPORTS, STRENGTH, cleanStats, fieldsFor, mmss, parseTime, readZepp } from "../lib/zepp.js";
 
 const localInput = (d) => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
@@ -28,18 +28,21 @@ export function ZeppStats({ stats }) {
   );
 }
 
-// targets (optional): [{ id, label, day }] logged cardio the snapshot can attach to.
-export default function ZeppImport({ onSave, targets, label = "Add Zepp snapshot" }) {
+// targets (optional): [{ id, label, day, strength }] what the snapshot can attach to: logged
+// cardio, or the strength part of a workout. `strength` is set when it can only be that.
+export default function ZeppImport({ onSave, targets, strength, label = "Add Zepp snapshot" }) {
   const fileRef = useRef(null);
   const [busy, setBusy] = useState(null); // progress 0–1 while reading
   const [form, setForm] = useState(null);
   const [message, setMessage] = useState("");
   const [target, setTarget] = useState("");
 
+  const match = (sport, at) => targets?.find((t) => !!t.strength === (sport === STRENGTH) && t.day === new Date(at).toDateString())?.id || "";
   const open = (stats, note) => {
     const at = stats.at || new Date().toISOString();
-    setForm({ ...stats, at: localInput(at), time: stats.seconds ? mmss(stats.seconds) : "" });
-    setTarget(targets?.find((t) => t.day === new Date(at).toDateString())?.id || "");
+    const sport = strength && stats.sport === "Cardio" ? STRENGTH : stats.sport; // "Cardio" means not recognised
+    setForm({ ...stats, sport, at: localInput(at), time: stats.seconds ? mmss(stats.seconds) : "" });
+    setTarget(match(sport, at));
     setMessage(note);
   };
   const read = async (file) => {
@@ -66,16 +69,16 @@ export default function ZeppImport({ onSave, targets, label = "Add Zepp snapshot
         <form className="zepp-form" onSubmit={(e) => { e.preventDefault(); if (!seconds) return; onSave(cleanStats({ ...form, at: form.at, seconds }), target || null); close(); }}>
           <p className="small" role="status">{message}</p>
           <div className="zepp-grid">
-            <label>Activity<select value={form.sport} onChange={set("sport")}>{SPORTS.map((s) => <option key={s}>{s}</option>)}</select></label>
+            <label>Activity<select value={form.sport} onChange={(e) => { set("sport")(e); setTarget(match(e.target.value, form.at)); }}>{SPORTS.map((s) => <option key={s}>{s}</option>)}</select></label>
             <label>Time (m:ss)<input value={form.time} inputMode="text" placeholder="20:10" onChange={set("time")} /></label>
             <label className="wide">Date<input type="datetime-local" value={form.at} onChange={set("at")} /></label>
-            {FIELDS.map(([k, name, min, max, dec]) => (
+            {fieldsFor(form.sport).map(([k, name, min, max, dec]) => (
               <label key={k}>{name}<input type="number" min={min} max={max} step={dec ? 10 ** -dec : 1} value={form[k] ?? ""} onChange={set(k)} /></label>
             ))}
             {targets?.length > 0 && (
               <label className="wide">Save as
                 <select value={target} onChange={(e) => setTarget(e.target.value)}>
-                  <option value="">Its own cardio entry</option>
+                  <option value="">Its own entry</option>
                   {targets.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
               </label>

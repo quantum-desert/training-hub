@@ -2,7 +2,8 @@
 //   { id, type: "start" | "exercise" | "workout", at, sessionId, session, day, week?, name?, dose?, section? }
 // "exercise" events also hold `ex`, `kind`, `sets` and `minutes` for the Trends page (see stats.js),
 // and heavy lifts can hold `weight` and `unit` (see weight.js).
-// "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js).
+// "exercise" events for cardio can hold `stats` from a Zepp snapshot (see zepp.js). On a
+// "start" event, `stats` covers the whole strength part: everything but cardio and sauna.
 // "workout" events also hold `done` and `total` exercise counts, and `manual` when
 // the workout was marked complete by hand rather than by ticking everything.
 // A session's checks map "sectionId:index" to the id of the event that check
@@ -10,7 +11,7 @@
 // log existed hold `true` and have no event.)
 import { EX_BY_ID, newId } from "./store.js";
 import { cleanWeight } from "./weight.js";
-import { cleanStats, mmss, parseTime } from "./zepp.js";
+import { STRENGTH, cleanStats, mmss, parseTime } from "./zepp.js";
 
 export const WORKOUT = "workout"; // key in a session's checks holding its completion event
 const STARTED = "started"; // ...and its start event
@@ -30,6 +31,8 @@ const SAUNA = { id: "sauna-optional", label: "Sauna", kind: "sauna", minutes: 0,
 export const saunaSection = (session) => session.sections.find((sec) => sec.kind === "sauna") || SAUNA;
 export const tickKeys = (sec) => (sec.kind === "sauna" ? [] : isTimed(sec) ? (sec.items.length ? [`${sec.id}:${DONE}`] : []) : sec.items.map((_, i) => `${sec.id}:${i}`));
 const timedDose = (sec) => sec.items.filter((it) => it.zone !== "easy").map((it) => it.detail).join(" + ") || (sec.minutes ? `${sec.minutes} min` : "");
+
+export const hasStrength = (session) => session.sections.some((sec) => !isTimed(sec) && sec.items.length > 0);
 
 export function progress(session, checks) {
   const keys = session.sections.flatMap(tickKeys);
@@ -132,7 +135,7 @@ export function addCardio(log, stats) {
   const id = newId("log");
   return [...log, {
     id, type: "exercise", at: stats.at, sessionId: `cardio-${id}`, session: stats.sport, day: "Cardio",
-    name: stats.sport, dose: "", section: "Cardio", stats,
+    name: stats.sport, dose: "", section: stats.sport === STRENGTH ? "Strength" : "Cardio", stats,
   }];
 }
 
