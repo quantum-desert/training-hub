@@ -7,15 +7,15 @@ export const UNITS = ["lb", "kg"];
 const MAX = 2000;
 
 // Barbell and trap bar lifts, strength work with dumbbells or cables, and these other
-// heavy dumbbell moves: split squat, RDL, rows, carries, goblet squat to box.
-const ALSO = [22, 23, 73, 76, 77, 78, 105, 116, 121];
+// heavy moves: split squat, RDL, rows, carries, goblet squat to box, sled push.
+const ALSO = [22, 23, 73, 76, 77, 78, 105, 116, 121, 124];
 export function takesWeight({ ex, name, dose = "", kind }) {
   const e = BY_ID[ex] || BY_NAME[name];
   if (!e || ["warmup", "cooldown"].includes(kind)) return false;
   if (/ramp|\d\s*%|bar ×/i.test(dose)) return false; // ramp sets use several weights
   return ["barbell", "trap bar"].includes(e.equipment) || (e.block === "strength" && ["dumbbell", "cable"].includes(e.equipment)) || ALSO.includes(e.id);
 }
-export const weightHint = (ex) => ({ barbell: "Including the bar", "trap bar": "Including the bar", dumbbell: "One dumbbell" }[BY_ID[ex]?.equipment] || "");
+export const weightHint = (ex) => ({ barbell: "Including the bar", "trap bar": "Including the bar", dumbbell: "One dumbbell", sled: "Plates on the sled" }[BY_ID[ex]?.equipment] || "");
 
 // "185", "82.5 kg" → { weight, unit }. Empty → {} (no weight). Anything else → null.
 export function parseWeight(text, unit = "lb") {
