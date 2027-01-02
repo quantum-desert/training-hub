@@ -32,7 +32,7 @@ const plannedMinutes = (dose = "") => {
 
 export const AREAS = ["Push", "Pull", "Core", "Legs", "Cardio"];
 // Moves that work everything are counted once, under their main job
-const MAIN_AREA = { 105: "Core", 117: "Legs", 121: "Pull", 123: "Core", 132: "Legs" };
+const MAIN_AREA = { 105: "Core", 117: "Legs", 121: "Pull", 123: "Core", 132: "Legs", 137: "Legs" };
 const areaOf = (ex) => MAIN_AREA[ex?.id] || (ex?.block === "core" ? "Core" : { push: "Push", pull: "Pull", legs: "Legs" }[ex?.type] || "Other");
 
 // One flat record per ticked item.
