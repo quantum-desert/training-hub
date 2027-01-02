@@ -1,15 +1,16 @@
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
 import { takesWeight, weightText } from "../lib/weight.js";
 import { syncText } from "./SyncPage.jsx";
-import { groupByDay, saunaTime } from "../lib/log.js";
+import { groupByDay, hasStrength, saunaTime } from "../lib/log.js";
 
 const time = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const date = (d) => new Date(d).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric", year: "numeric" });
 
 export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaunaTime, onWeight, sync }) {
-  // Recently logged cardio with no snapshot yet
-  const targets = log.filter((e) => e.type === "exercise" && e.section === "Cardio" && !e.stats).slice(-20).reverse()
-    .map((e) => ({ id: e.id, day: new Date(e.at).toDateString(), label: `${e.name} · ${e.session}, ${new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}` }));
+  // Recent cardio, and workouts' strength parts, with no snapshot yet
+  const strength = (e) => e.type === "start" && (!byId[e.sessionId] || hasStrength(byId[e.sessionId]));
+  const targets = log.filter((e) => !e.stats && (strength(e) || (e.type === "exercise" && e.section === "Cardio"))).slice(-30).reverse()
+    .map((e) => ({ id: e.id, strength: e.type === "start", day: new Date(e.at).toDateString(), label: `${e.type === "start" ? "Strength part" : e.name} · ${e.session}, ${new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}` }));
   const days = groupByDay(log);
   const workouts = log.filter((e) => e.type === "workout").length;
   const checked = log.filter((e) => e.type === "exercise").length;
@@ -46,6 +47,9 @@ export default function LogView({ log, byId, onRemove, onSnapshot, sauna, onSaun
                     onClick={() => { if (confirm(`Remove "${s.session}" on ${date(day)} from the log?`)) onRemove(events.map((e) => e.id)); }}>Remove</button>
                 </div>
                 {starts.map((e) => <div key={e.id} className="log-start">Started · {time(e.at)}</div>)}
+                {starts.filter((e) => e.stats).map((e) => (
+                  <div key={`${e.id}-zepp`} className="log-strength"><span className="small">Strength part</span><ZeppStats stats={e.stats} /></div>
+                ))}
                 {done && <div className="log-done">✓ Workout complete{done.done < done.total ? ` · ${done.done} of ${done.total} exercises` : ""} · {time(done.at)}</div>}
                 <ul className="log-items">
                   {exercises.map((e) => (

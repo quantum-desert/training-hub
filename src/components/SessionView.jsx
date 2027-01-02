@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EX_BY_ID, clone, sessionCardio, sessionMinutes } from "../lib/store.js";
-import { DONE, clearChecks, isTimed, progress, remapChecks, saunaSection, saunaTime, tickKeys } from "../lib/log.js";
+import { DONE, clearChecks, hasStrength, isTimed, progress, remapChecks, saunaSection, saunaTime, tickKeys } from "../lib/log.js";
 import Library, { Flags } from "./Library.jsx";
 import ZeppImport, { ZeppStats } from "./ZeppImport.jsx";
 import WeightField from "./WeightField.jsx";
@@ -79,7 +79,7 @@ function Item({ it, done, onToggle, edit, onEdit, onSwap, onRemove, onMove, time
   );
 }
 
-export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn, guard, entryFor, lastFor, onWeight }) {
+export default function SessionView({ session, onSave, onReset, customized, userMade, onDuplicate, onDelete, checks, setChecks, onToggle, active, startedAt, resumable, completion, onStart, onClose, onFinish, statsFor, onStats, sauna, onSauna, doseFor, usedIn, guard, entryFor, lastFor, onWeight, strength, onStrength }) {
   const { total, done: doneCount } = progress(session, checks);
   const [edit, setEdit] = useState(false);
   const [openSec, setOpenSec] = useState(() => {
@@ -263,6 +263,16 @@ export default function SessionView({ session, onSave, onReset, customized, user
           <button className="btn" onClick={() => update((s) => { s.sections.push({ id: `sec-${Date.now().toString(36)}`, label: "New section", minutes: 5, kind: "standard", items: [] }); })}>+ Add section</button>
         )}
       </div>
+
+      {!edit && hasStrength(session) && (strength || active || resumable) && (
+        <section className="panel strength-zepp">
+          <h2>Strength snapshot</h2>
+          <p className="muted small">Optional. One Zepp recording for everything except cardio and sauna.</p>
+          {strength && <ZeppStats stats={strength} />}
+          {(active || resumable) && <ZeppImport strength label={strength ? "Replace Zepp snapshot" : "Add Zepp snapshot"} onSave={onStrength} />}
+          {strength && <button className="btn sm ghost" onClick={() => { if (confirm("Remove the strength snapshot?")) onStrength(undefined); }}>Remove snapshot</button>}
+        </section>
+      )}
 
       {(session.coachNote || edit) && (
         <aside className="note-card">

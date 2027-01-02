@@ -7,9 +7,12 @@ export const SPORTS = [
   "Rowing machine", "Indoor cycling", "Outdoor cycling", "Stair climber", "Elliptical", "Treadmill",
   "Outdoor running", "Walking", "Hiking", "Pool swimming", "Jump rope", "HIIT", "Strength training", "Cardio",
 ];
+export const STRENGTH = "Strength training";
+// Fields that make no sense for strength work
+export const fieldsFor = (sport) => (sport === STRENGTH ? FIELDS.filter(([k]) => !["avgRate", "maxRate", "strokes", "distanceKm"].includes(k)) : FIELDS);
 const SPORT_WORDS = [
   [/row/i, 0], [/indoor cycl|spinning|exercise bike|stationary bike/i, 1], [/cycl|bik/i, 2], [/stair|climb/i, 3], [/ellipt/i, 4],
-  [/treadmill|indoor run/i, 5], [/run/i, 6], [/walk/i, 7], [/hik|trek/i, 8], [/swim/i, 9], [/jump|rope|skipping/i, 10], [/hiit|interval/i, 11], [/strength/i, 12],
+  [/treadmill|indoor run/i, 5], [/run/i, 6], [/walk/i, 7], [/hik|trek/i, 8], [/swim/i, 9], [/jump|rope|skipping/i, 10], [/hiit|interval/i, 11], [/strength|functional|core train|cross ?train|weight ?lift/i, 12],
 ];
 
 // key, label, min, max, decimals
