@@ -207,9 +207,9 @@ const SESSIONS = [
         items: [
           { ex: 124, detail: "20 m", alt: "No sled: 10 fast Low-Box Step-Ups per side." },
           { ex: 121, detail: "40 m" },
-          { ex: 137, detail: "6 reps" },
           { ex: 113, detail: "10 left / 6 right" },
           { ex: 123, detail: "15 m forward + back" },
+          { ex: 137, detail: "6 reps" },
         ],
       },
       MCGILL(),
@@ -263,9 +263,9 @@ const SESSIONS = [
         items: [
           { ex: 124, detail: "20 m", alt: "No sled: 10 fast Low-Box Step-Ups per side." },
           { ex: 121, detail: "40 m" },
-          { ex: 137, detail: "6 reps" },
           { ex: 113, detail: "10 left / 6 right" },
           { ex: 123, detail: "15 m forward + back" },
+          { ex: 137, detail: "6 reps" },
         ],
       },
       {
