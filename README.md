@@ -17,7 +17,7 @@ A static site for a 3-day training week (Thursday evening, Saturday and Sunday m
 - **Trends** – work per week or month (sets, reps, cardio, sauna, workouts), work by body area (push, pull, core, legs, cardio) and exercise, and cardio heart rate from Zepp snapshots. All worked out from the log in `src/lib/stats.js`.
 - **Zepp snapshots** – add a Zepp share image to a cardio block, or from the Log for cardio on its own. It is read in the browser (`src/lib/zepp.js`, Tesseract files in `public/ocr/`). Only workout numbers, the date and the activity type are kept; the image and everything else in it are discarded.
 - **Light theme** – checkbox at the top of the Week page. Follows your device until you change it.
-- **Library** – 135 exercises, filterable by type, block, equipment and flags (McGill, knee-friendly, knee or spine caution).
+- **Library** – 137 exercises, filterable by type, block, equipment and flags (McGill, knee-friendly, knee or spine caution).
 
 ## Files
 

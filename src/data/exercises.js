@@ -1152,6 +1152,16 @@ const EXERCISES = [
   "note": "Brisk walk outdoors in a plate vest worn high and tight. Tall posture, short steps, no running under load. Pace ~15–17 min/mile, HR ~120–140. Counts as Zone 2 and loaded carry at once.",
   "flags": ["knee-caution"],
   "caution": "Downhills and stairs under load are the hard part for the knee. Shorten your stride, slow down on descents, use trekking poles if the route is hilly, and wear the knee sleeve."
+ },
+ {
+  "id": 137,
+  "name": "Dumbbell Burpee (light)",
+  "type": "both",
+  "block": "functional",
+  "equipment": "dumbbell",
+  "note": "Light dumbbells on the floor, hands on the handles so the wrists stay straight. Step or jump the feet back, one push-up, feet back in wide, then hinge with a flat back and stand tall with the dumbbells at your sides. 6–8 reps.",
+  "flags": ["knee-caution"],
+  "caution": "Step the feet instead of jumping, and reach the floor through the hips rather than a deep squat. Hexagonal dumbbells only: round ones roll."
  }
 ];
 export default EXERCISES;

@@ -17,7 +17,7 @@ const GROUPS = {
   posterior: [23, 25, 83, 84, 85, 86, 88, 89, 115],
   core: [42, 43, 44, 45, 133],
   grip: [61, 80, 105, 121],
-  functional: [7, 72, 105, 110, 114, 117, 118, 121, 123, 124, 132],
+  functional: [7, 72, 105, 110, 114, 117, 118, 121, 123, 124, 132, 137],
 };
 const WARM = { upper: [1, 2, 3, 4, 31, 32, 33, 59, 60, 63, 64, 109, 134], lower: [16, 17, 19, 62, 65, 111, 116] };
 const COOL = { upper: [13, 14, 15, 49, 50, 51, 81, 82, 90, 100], lower: [28, 29, 30], any: [58, 91] };
@@ -65,7 +65,7 @@ const ALIASES = [
   [/\b(pull|chin)[ -]?ups?\b/, 122], [/\bpush[ -]?ups?\b/, 8], [/\b(lat )?pull[ -]?downs?\b/, 70],
   [/\bincline( bench)?( press)?\b/, 5], [/\b(bench|chest|dumbbell|db) press\b|\bbench\b/, 6], [/\b(overhead|shoulder) press\b|\bohp\b/, 92],
   [/\bpush press\b/, 7], [/\bdips?\b/, 94], [/\blunges?\b/, 87], [/\bstep[ -]?ups?\b/, 114], [/\bplanks?\b/, 43],
-  [/\bfarmer'?s? (carry|carries|walks?)\b/, 121], [/\bsuitcase (carry|carries)\b/, 105], [/\bface pulls?\b/, 74],
+  [/\bfarmer'?s? (carry|carries|walks?)\b/, 121], [/\bsuitcase (carry|carries)\b/, 105], [/\b(weighted |dumb ?bell |dbs? )?burpees?\b/, 137], [/\bface pulls?\b/, 74],
   [/\bcurls?\b/, 53], [/\blateral raises?\b/, 101], [/\bdead ?hangs?\b/, 61], [/\bbear crawls?\b/, 123], [/\bsled push(es)?\b/, 124],
   [/\b(bent[ -]?over|barbell) rows?\b/, 67], [/\b(dumbbell|db) rows?\b/, 77], [/\bcable rows?\b/, 71], [/\brows\b/, 77],
 ];
